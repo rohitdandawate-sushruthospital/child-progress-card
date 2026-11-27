@@ -11,7 +11,7 @@ let unsubs = [];
 let mediaCache = {};       // childId -> { photos, signature, file }
 let pendingRender = false;
 
-function loadConfig() { try { return JSON.parse(localStorage.getItem(CFG_KEY) || "null"); } catch (e) { return null; } }
+function loadConfig() { if (DEMO) return { demo: true, projectId: "demo (sample data)", apiKey: "demo", appId: "demo" }; try { return JSON.parse(localStorage.getItem(CFG_KEY) || "null"); } catch (e) { return null; } }
 function parseConfigText(t) {
   // Works with the whole npm snippet (imports included), the "Config" snippet, or plain JSON.
   const src = String(t), m = src.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/) || src.match(/(\{[^{}]*apiKey[^{}]*\})/); if (!m) return null;
@@ -21,7 +21,11 @@ function parseConfigText(t) {
 function encodeConfig(cfg) { return btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/=+$/, ""); }
 
 async function startFirebase(cfg) {
-  FBX = await import("./fb.js");
+  if (cfg.demo) {
+    FBX = makeDemoFirebase({ uid: "demo-admin", email: "demo@clinic.example", emailVerified: true, displayName: "Dr. Demo" });
+    await seedDemo(FBX, pinHash);
+    demoBanner("parent.html#demo", "Open the parents' app demo");
+  } else FBX = await import("./fb.js");
   fbApp = FBX.initializeApp(cfg);
   auth = FBX.getAuth(fbApp);
   db = FBX.getFirestore(fbApp);
@@ -67,6 +71,7 @@ async function deleteChildEverywhere(cid) {
 
 function setSave(s) {
   const el = $("saveState"); if (!el) return;
+  if (DEMO) { el.textContent = "Demo: changes aren't saved"; return; }
   el.textContent = { saving: "Saving…", saved: "☁ Saved to clinic cloud", error: "⚠ Not saved — check internet", offline: "⚠ Offline" }[s] || "";
   el.style.color = s === "error" || s === "offline" ? "var(--warn)" : "";
 }

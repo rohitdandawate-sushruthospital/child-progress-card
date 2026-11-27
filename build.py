@@ -147,7 +147,7 @@ html = must(html, "<title>", "<title>", 1)
 html = re.sub(r"<title>.*?</title>", '<title>Child Progress Card · Clinic</title>\n<link rel="icon" href="icon-192.png" />', html, count=1)
 
 script = "\n".join([
-    "<script>", "{", shared, rd("cloud.js"),
+    "<script>", "{", shared, rd("demo.js"), rd("cloud.js"),
     "const RULES_TEMPLATE = " + json.dumps(rules) + ";",
     rd("auth.js"), body, rd("doctor_extra.js"),
     "window.lockApp = lockApp;", "Object.defineProperty(window, 'ui', { get: () => ui });",
@@ -161,6 +161,6 @@ print("index.html", len(out))
 p = rd("parent.html")
 css = app[app.index("<style>"):app.index("</style>") + 8]
 p = must(p, "/*APPCSS*/", css)
-p = must(p, "/*SHARED*/", shared)
+p = must(p, "/*SHARED*/", shared + "\n" + rd("demo.js"))
 open(os.path.join(OUT, "parent.html"), "w").write(p)
 print("parent.html", len(p))

@@ -65,6 +65,7 @@ let unsubs = [], msgUnsubs = {}, confirmation = null, seenMsgs = {}, firstMsgLoa
 const D = (...p) => FBX.doc(db, ...p), C = (...p) => FBX.collection(db, ...p);
 
 function readConfig() {
+  if (DEMO) return { demo: true };
   const m = location.hash.match(/c=([A-Za-z0-9+/_-]+)/);
   if (m) { try { const cfg = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); if (cfg.apiKey && cfg.projectId) { localStorage.setItem(PCFG_KEY, JSON.stringify(cfg)); history.replaceState(null, "", location.pathname); return cfg; } } catch (e) {} }
   try { return JSON.parse(localStorage.getItem(PCFG_KEY) || "null"); } catch (e) { return null; }
@@ -77,7 +78,8 @@ async function boot() {
   const cfg = readConfig();
   if (!cfg) { $("root").innerHTML = `<div class="card"><h2>Clinic link needed</h2><p>Please open this app from the link your child's doctor sent you on WhatsApp or SMS.</p></div>`; return; }
   try {
-    FBX = await import("./fb.js");
+    if (cfg.demo) { FBX = makeDemoFirebase({ uid: "demo-parent", phoneNumber: "+919820111111" }); await seedDemo(FBX); demoBanner("./#demo", "Open the doctor's dashboard demo"); }
+    else FBX = await import("./fb.js");
     const app = FBX.initializeApp(cfg); auth = FBX.getAuth(app); db = FBX.getFirestore(app);
     if (cfg.emulator) { FBX.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); FBX.connectFirestoreEmulator(db, "127.0.0.1", 8080); auth.settings.appVerificationDisabledForTesting = true; }
     auth.languageCode = "en";

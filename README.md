@@ -15,6 +15,7 @@ Each doctor runs their own copy of the records in **their own Google Firebase pr
 
 - **Clinic dashboard:** `https://rohitdandawate-sushruthospital.github.io/child-progress-card/`
 - **Parents' app:** the dashboard gives each clinic its own link (Settings → Parents' app).
+- **Try it first, no setup:** [doctor's dashboard demo](https://rohitdandawate-sushruthospital.github.io/child-progress-card/#demo) · [parents' app demo](https://rohitdandawate-sushruthospital.github.io/child-progress-card/parent.html#demo). These use sample children; nothing is saved.
 
 ---
 

@@ -4,7 +4,7 @@
 let ui = { view: "home", childId: null, tab: "summary", filter: "all", search: "", chart: "wt", ref: "", parentChildId: null };
 let failCount = 0;
 const APP_URL = () => location.href.split(/[?#]/)[0].replace(/index\.html$/, "");
-const PARENT_URL = cfg => `${APP_URL()}parent.html#c=${encodeConfig(cfg)}`;
+const PARENT_URL = cfg => cfg?.demo ? `${APP_URL()}parent.html#demo` : `${APP_URL()}parent.html#c=${encodeConfig(cfg)}`;
 
 async function boot() {
   const cfg = loadConfig();
@@ -31,6 +31,7 @@ function renderConnect(err) {
   $("authBox").innerHTML = `
     <div class="lockmark" aria-hidden="true">${lockSVG()}</div>
     <h2>Connect your clinic</h2>
+    <div class="note" style="margin-bottom:12px;"><b>Just looking?</b> Explore the full app with sample children first; no setup needed. <button class="sm" style="margin-left:6px;" onclick="location.hash='demo'; location.reload();">Try the demo</button></div>
     <p class="muted">Your clinic's records are stored in your own Firebase account (Google), in the Mumbai data centre. You stay the owner of the data and pay Google directly. One-time setup, about 15 minutes.</p>
     ${stepsHTML()}
     <div class="fg"><label class="f" for="cfgText">Paste your firebaseConfig here</label><textarea id="cfgText" style="min-height:150px; font-family:monospace; font-size:13px;" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  …&#10;};"></textarea></div>
@@ -153,7 +154,7 @@ function lockApp(reason) {
   $("authBox").innerHTML = `
     <div class="lockmark" aria-hidden="true">${lockSVG()}</div>
     <h2>Dashboard locked</h2>
-    <p class="muted">${reason === "idle" ? "Locked after inactivity. " : ""}Enter the screen-lock PIN.</p>
+    <p class="muted">${reason === "idle" ? "Locked after inactivity. " : ""}Enter the screen-lock PIN.${DEMO ? " (Demo PIN: 1234)" : ""}</p>
     <div class="fg"><input id="lkPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" /></div>
     <div class="err" id="lkErr"></div>
     <div class="row-end" style="justify-content:space-between;"><button class="ghost sm" id="lkOut">Sign out</button><button id="lkGo">Unlock</button></div>`;
