@@ -765,11 +765,10 @@ let pendingRender = false;
 
 function loadConfig() { try { return JSON.parse(localStorage.getItem(CFG_KEY) || "null"); } catch (e) { return null; } }
 function parseConfigText(t) {
-  // Accepts the snippet Firebase shows ("const firebaseConfig = {...};") or plain JSON
   // Works with the whole npm snippet (imports included), the "Config" snippet, or plain JSON.
   const src = String(t), m = src.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/) || src.match(/(\{[^{}]*apiKey[^{}]*\})/); if (!m) return null;
-  let body = m[1].replace(/(\w+)\s*:/g, '"$1":').replace(/'/g, '"').replace(/,\s*}/g, "}").replace(/""(\w+)"":/g, '"$1":');
-  try { const o = JSON.parse(body); return o.apiKey && o.projectId && o.appId ? { apiKey: o.apiKey, authDomain: o.authDomain || `${o.projectId}.firebaseapp.com`, projectId: o.projectId, storageBucket: o.storageBucket || "", messagingSenderId: o.messagingSenderId || "", appId: o.appId } : null; } catch (e) { return null; }
+  const o = {}; m[1].replace(/["']?(\w+)["']?\s*:\s*["']([^"']*)["']/g, (_, k, v) => { o[k] = v.trim(); });
+  return o.apiKey && o.projectId && o.appId ? { apiKey: o.apiKey, authDomain: o.authDomain || `${o.projectId}.firebaseapp.com`, projectId: o.projectId, storageBucket: o.storageBucket || "", messagingSenderId: o.messagingSenderId || "", appId: o.appId } : null;
 }
 function encodeConfig(cfg) { return btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/=+$/, ""); }
 
