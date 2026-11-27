@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2C3522" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Child Card" />
+<link rel="manifest" href="parent.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
+<title>My Child's Health Card</title>
+/*APPCSS*/
+<style>
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 20px; }
+  .ptop { display:flex; align-items:center; gap:10px; justify-content:space-between; margin-bottom:12px; }
+  .ptop .cn { font-weight:800; color:var(--gold); line-height:1.15; }
+  .hero { display:flex; gap:14px; align-items:center; }
+  .hero img, .hero .av { width:64px; height:64px; border-radius:50%; object-fit:cover; background:var(--card2); border:2px solid var(--gold); display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:var(--gold); flex:none; }
+  .nav { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); background:var(--dark); border-top:1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index:20; }
+  .nav button { background:transparent; border:none; color:var(--muted); border-radius:0; flex-direction:column; gap:2px; font-size:11px; padding:8px 2px; min-height:58px; justify-content:center; position:relative; }
+  .nav button.on { color:var(--gold); }
+  .nav svg { width:22px; height:22px; }
+  .nav .dot { position:absolute; top:6px; right:calc(50% - 18px); background:var(--warn); color:#fff; border-radius:10px; font-size:10px; padding:0 5px; min-width:16px; }
+  .kids { display:flex; gap:8px; overflow-x:auto; margin-bottom:12px; }
+  .vrow { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .vrow:last-child { border-bottom:none; }
+  .slots { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px,1fr)); gap:8px; }
+  .slots button { justify-content:center; }
+  .slots button.full { opacity:.35; }
+  .days { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .days button { flex:none; flex-direction:column; min-width:72px; gap:0; }
+  .days button.sel { outline:3px solid #fff; }
+  .chat { display:flex; flex-direction:column; gap:8px; }
+  .bubble { max-width:82%; padding:8px 12px; border-radius:14px; background:rgba(255,255,255,.07); align-self:flex-start; }
+  .bubble.me { align-self:flex-end; background:rgba(244,196,48,.2); }
+  .otp { letter-spacing: 8px; font-size: 24px; text-align:center; }
+  .bigin { font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><p class="muted">Loading…</p></div>
+<nav class="nav hidden" id="nav"></nav>
+<div class="modal" id="dialog"><div class="box">
+  <h3 id="dlgTitle"></h3><div id="dlgBody"></div><div id="dlgErr" class="err"></div>
+  <div class="row-end"><button class="ghost" id="dlgCancel">Cancel</button><button id="dlgOk">OK</button></div>
+</div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="recap"></div>
+<script>
+{
+/*SHARED*/
+
+/* =====================================================================
+   PARENTS' APP
+   Signs in with the parent's mobile number (OTP). Firestore rules let the
+   parent see only children whose record lists that number.
+   ===================================================================== */
+const PCFG_KEY = "ppc-parent-config-v1";
+let FBX = null, auth = null, db = null;
+let state = { settings: { ...DEFAULT_SETTINGS }, children: [], sessions: [], claims: [], bookings: [], inbox: [], msgs: {}, photos: {} };
+let ui = { tab: "home", cid: null, day: null, chart: "wt" };
+let unsubs = [], msgUnsubs = {}, confirmation = null, seenMsgs = {}, firstMsgLoad = {};
+const D = (...p) => FBX.doc(db, ...p), C = (...p) => FBX.collection(db, ...p);
+
+function readConfig() {
+  const m = location.hash.match(/c=([A-Za-z0-9+/_-]+)/);
+  if (m) { try { const cfg = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); if (cfg.apiKey && cfg.projectId) { localStorage.setItem(PCFG_KEY, JSON.stringify(cfg)); history.replaceState(null, "", location.pathname); return cfg; } } catch (e) {} }
+  try { return JSON.parse(localStorage.getItem(PCFG_KEY) || "null"); } catch (e) { return null; }
+}
+const me = () => auth?.currentUser;
+const child = () => state.children.find(c => c.id === ui.cid) || state.children[0] || null;
+const first = c => esc(String(c?.name || "").split(" ")[0]);
+
+async function boot() {
+  const cfg = readConfig();
+  if (!cfg) { $("root").innerHTML = `<div class="card"><h2>Clinic link needed</h2><p>Please open this app from the link your child's doctor sent you on WhatsApp or SMS.</p></div>`; return; }
+  try {
+    FBX = await import("./fb.js");
+    const app = FBX.initializeApp(cfg); auth = FBX.getAuth(app); db = FBX.getFirestore(app);
+    if (cfg.emulator) { FBX.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); FBX.connectFirestoreEmulator(db, "127.0.0.1", 8080); auth.settings.appVerificationDisabledForTesting = true; }
+    auth.languageCode = "en";
+  } catch (e) { $("root").innerHTML = `<div class="card"><h2>Could not start</h2><p class="muted">${esc(e.message || e)}</p></div>`; return; }
+  FBX.getDoc(D("clinic", "public")).then(s => { if (s.exists()) { state.settings = { ...DEFAULT_SETTINGS, ...s.data() }; if (!me()) renderLogin(); } }).catch(() => {});
+  FBX.onAuthStateChanged(auth, u => { if (u && u.phoneNumber) start(); else { stop(); renderLogin(); } });
+}
+
+/* ---------- sign in ---------- */
+function clinicHead() {
+  const s = state.settings;
+  return `<div class="ptop"><div class="row" style="flex-wrap:nowrap; gap:10px;">${logoImg(40)}<div><div class="cn">${esc(s.clinicName || "Your child's clinic")}</div><div class="small muted">${esc(s.doctorName || "")}${s.degrees ? ", " + esc(s.degrees) : ""}</div></div></div>${me() ? `<button class="ghost sm" onclick="menu()">⋮</button>` : ""}</div>`;
+}
+function renderLogin(step, err) {
+  $("nav").classList.add("hidden");
+  $("root").innerHTML = `${clinicHead()}
+    <div class="card"><h2>My child's health card</h2>
+      <p class="muted">Vaccines, growth, development and appointments, shared with your child's doctor.</p>
+      ${step !== "otp" ? `
+        <label class="f" for="lgPhone">Your mobile number (the one you gave the clinic)</label>
+        <div class="row" style="flex-wrap:nowrap;"><span class="bigin">+91</span><input id="lgPhone" class="bigin" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98xxxxxxxx" /></div>
+        <div class="err">${esc(err || "")}</div>
+        <button id="lgSend" style="width:100%; margin-top:10px;">Send OTP</button>
+        <p class="small muted" style="margin-top:10px;">You'll get a 6-digit code by SMS. Your child's records are visible only to mobile numbers the clinic has linked to your child.</p>`
+      : `
+        <label class="f" for="lgCode">Enter the 6-digit code sent to ${esc(ui.phone)}</label>
+        <input id="lgCode" class="otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+        <div class="err">${esc(err || "")}</div>
+        <button id="lgVerify" style="width:100%; margin-top:10px;">Verify</button>
+        <button class="ghost sm" style="margin-top:10px;" onclick="renderLogin()">Change number</button>`}
+    </div>
+    <p class="small muted">By signing in you agree that the clinic keeps your child's health record in its secure online records (Google Firebase, Mumbai) for your child's care, as in the consent you signed. Ask the clinic to correct or delete it at any time.</p>`;
+  if (step !== "otp") {
+    $("lgPhone").focus();
+    $("lgSend").onclick = async () => {
+      const ph = e164($("lgPhone").value); if (!ph) return renderLogin(null, "Enter your 10-digit mobile number.");
+      ui.phone = ph; $("lgSend").disabled = true; $("lgSend").textContent = "Sending…";
+      try {
+        window._rv?.clear?.(); $("recap").innerHTML = `<div id="rcBox"></div>`;
+        window._rv = new FBX.RecaptchaVerifier(auth, "rcBox", { size: "invisible" });
+        confirmation = await FBX.signInWithPhoneNumber(auth, ph, window._rv);
+        renderLogin("otp");
+      } catch (e) {
+        renderLogin(null, e.code === "auth/too-many-requests" ? "Too many tries. Please wait a while and try again." : e.code === "auth/invalid-phone-number" ? "That number isn't valid." : e.code === "auth/unauthorized-domain" ? "This web address isn't allowed yet. Please tell the clinic." : e.code === "auth/billing-not-enabled" || e.code === "auth/operation-not-allowed" ? "SMS sign-in isn't switched on yet. Please tell the clinic." : "Could not send the code: " + (e.code || e.message));
+      }
+    };
+    $("lgPhone").onkeydown = e => { if (e.key === "Enter") $("lgSend").click(); };
+  } else {
+    $("lgCode").focus();
+    $("lgVerify").onclick = async () => {
+      const code = $("lgCode").value.trim(); if (!/^\d{6}$/.test(code)) return renderLogin("otp", "Enter the 6 digits.");
+      $("lgVerify").disabled = true;
+      try { await confirmation.confirm(code); } catch (e) { renderLogin("otp", e.code === "auth/invalid-verification-code" ? "That code is not right. Check the SMS and try again." : e.code === "auth/code-expired" ? "The code expired. Go back and send a new one." : "Could not verify: " + (e.code || e.message)); }
+    };
+    $("lgCode").onkeydown = e => { if (e.key === "Enter") $("lgVerify").click(); };
+  }
+}
+window.renderLogin = renderLogin;
+
+/* ---------- live data ---------- */
+function start() {
+  stop();
+  const u = me(), today = todayISO();
+  $("root").innerHTML = `${clinicHead()}<p class="muted">Opening your child's card…</p>`;
+  state.loaded = false;
+  unsubs.push(FBX.onSnapshot(D("clinic", "public"), s => { if (s.exists()) state.settings = { ...DEFAULT_SETTINGS, ...s.data() }; render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("children"), FBX.where("parentPhones", "array-contains", u.phoneNumber)), snap => {
+    state.children = snap.docs.map(d => normalizeChild({ ...d.data(), id: d.id })).sort((a, b) => a.dob.localeCompare(b.dob));
+    state.loaded = true;
+    if (!state.children.find(c => c.id === ui.cid)) ui.cid = state.children[0]?.id || null;
+    state.children.forEach(watchChild);
+    render();
+  }, e => { $("root").innerHTML = `${clinicHead()}<div class="card"><h3>Could not open records</h3><p class="muted">${esc(e.code || e.message)}</p></div>`; }));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("sessions"), FBX.where("date", ">=", today)), snap => { state.sessions = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id)); render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("claims"), FBX.where("date", ">=", today)), snap => { state.claims = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("bookings"), FBX.where("uid", "==", u.uid)), snap => { state.bookings = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("inbox"), FBX.where("uid", "==", u.uid)), snap => { state.inbox = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.at).localeCompare(String(a.at))); render(); }, () => {}));
+}
+function watchChild(c) {
+  if (msgUnsubs[c.id]) return;
+  firstMsgLoad[c.id] = true;
+  msgUnsubs[c.id] = [
+    FBX.onSnapshot(FBX.query(C("children", c.id, "messages"), FBX.orderBy("at", "asc")), snap => {
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const fresh = list.filter(m => m.from === "doctor" && !m.readByParent && !(seenMsgs[m.id]));
+      if (!firstMsgLoad[c.id] && fresh.length) { const m = fresh[fresh.length - 1]; notify(`Message from ${state.settings.doctorName || "the clinic"}`, m.text); toast("New message from the clinic"); }
+      fresh.forEach(m => seenMsgs[m.id] = 1);
+      firstMsgLoad[c.id] = false;
+      state.msgs[c.id] = list; render();
+    }, () => {}),
+    FBX.onSnapshot(C("children", c.id, "media"), snap => { const p = {}; snap.forEach(d => { const v = d.data(); if (d.id.startsWith("photo_") && safeImg(v.data)) p[v.slot] = v.data; }); state.photos[c.id] = p; render(); }, () => {})
+  ];
+}
+function stop() { unsubs.forEach(u => u()); unsubs = []; Object.values(msgUnsubs).forEach(a => a.forEach(u => u())); msgUnsubs = {}; state = { ...state, children: [], sessions: [], claims: [], bookings: [], inbox: [], msgs: {}, photos: {} }; }
+function notify(title, body) {
+  try { if ("Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then(r => r.showNotification(title, { body: String(body).slice(0, 140), icon: "icon-192.png", tag: "clinic-msg" })).catch(() => new Notification(title, { body })); } catch (e) {}
+}
+const unreadFor = c => (state.msgs[c.id] || []).filter(m => m.from === "doctor" && !m.readByParent).length;
+
+/* ---------- shell ---------- */
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  vax: '<path d="M18 2l4 4M17 7l-9.5 9.5L5 19l-3 3M15 5l4 4M11 9l4 4M8 12l4 4"/>',
+  grow: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>',
+  book: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>'
+};
+function renderNav() {
+  const c = child(), un = c ? unreadFor(c) : 0;
+  $("nav").classList.remove("hidden");
+  $("nav").innerHTML = [["home", "Home"], ["vax", "Vaccines"], ["grow", "Growth"], ["book", "Book"], ["msg", "Messages"]].map(([k, l]) => `<button class="${ui.tab === k ? "on" : ""}" onclick="tab('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}${k === "msg" && un ? `<span class="dot">${un}</span>` : ""}</button>`).join("");
+}
+window.tab = k => { ui.tab = k; render(true); window.scrollTo(0, 0); };
+window.pickChild = id => { ui.cid = id; render(true); };
+function render(force) {
+  if (!me() || !FBX) return;
+  const a = document.activeElement;
+  if (force === true) a?.blur?.();
+  else if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && a.type !== "checkbox" && $("root").contains(a)) { clearTimeout(render.t); render.t = setTimeout(render, 1500); return; }
+  else if ($("dialog").classList.contains("open")) { clearTimeout(render.t); render.t = setTimeout(render, 1500); return; }
+  if (!state.loaded) return;
+  const c = child();
+  if (!c) { $("nav").classList.add("hidden"); $("root").innerHTML = `${clinicHead()}<div class="card"><h3>No child linked to ${esc(me().phoneNumber)}</h3><p>Please ask the clinic to add this mobile number to your child's record. Then reopen the app.</p>${state.settings.clinicPhone ? `<a class="btn" href="tel:${esc(state.settings.clinicPhone)}">Call the clinic</a>` : ""}</div>`; return; }
+  renderNav();
+  const kids = state.children.length > 1 ? `<div class="kids">${state.children.map(k => `<button class="chip ${k.id === c.id ? "on" : ""}" onclick="pickChild('${k.id}')">${esc(k.name.split(" ")[0])}${unreadFor(k) ? " •" : ""}</button>`).join("")}</div>` : "";
+  const notice = state.settings.notice?.text ? `<div class="note"><b>Notice from the clinic:</b> ${esc(state.settings.notice.text)}</div>` : "";
+  $("root").innerHTML = clinicHead() + kids + ({ home: pHome, vax: pVax, grow: pGrow, book: pBook, msg: pMsg }[ui.tab] || pHome)(c, notice);
+  if (ui.tab === "msg") { const box = $("chatEnd"); box?.scrollIntoView({ block: "end" }); markRead(c); }
+}
+
+/* ---------- home ---------- */
+function latestPhoto(c) { const p = state.photos[c.id] || {}; const k = [...PHOTO_SLOTS].reverse().find(s => p[s]); return k ? p[k] : ""; }
+function nextDoses(c, n = 3) { return scheduleFor(c).map(v => ({ v, d: doseInfo(c, v) })).filter(x => ["due", "overdue", "upcoming"].includes(x.d.key)).sort((a, b) => a.d.due.localeCompare(b.d.due)).slice(0, n); }
+function myNextBooking(c) { return state.bookings.filter(b => b.childId === c.id && b.date >= todayISO() && b.status === "booked").sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot))[0]; }
+function pHome(c, notice) {
+  const ph = safeImg(latestPhoto(c)), next = nextDoses(c), bk = myNextBooking(c), un = unreadFor(c);
+  const sched = scheduleFor(c).map(v => doseInfo(c, v)), given = sched.filter(d => d.key === "given").length, applicable = sched.filter(d => !["notreq", "missed"].includes(d.key)).length;
+  const ds = devStatus(c), last = [...c.growth].sort((a, b) => a.date.localeCompare(b.date)).pop(), a = last && sexN(c) ? assess(c, last) : null;
+  return `${notice}
+    <div class="card"><div class="hero">${ph ? `<img src="${ph}" alt="" />` : `<div class="av">${first(c).charAt(0)}</div>`}<div><h2 style="margin:0;">${esc(c.name)}</h2><div class="muted">${ageText(c.dob)} old · born ${fmtDate(c.dob)}</div></div></div></div>
+    ${birthdayCard(c)}
+    ${un ? `<div class="card" onclick="tab('msg')" style="cursor:pointer;"><b class="gold">💬 ${un} new message${un > 1 ? "s" : ""} from ${esc(state.settings.doctorName || "the clinic")}</b><p class="small muted" style="margin:4px 0 0;">Tap to read</p></div>` : ""}
+    <div class="card"><div class="spread"><h3 style="margin:0;">Next vaccines</h3><span class="small muted">${given} of ${applicable} done</span></div>
+      ${next.length ? next.map(x => `<div class="vrow"><span class="${x.v.uip ? "uip" : ""}">${esc(x.v.name)}${x.v.uip ? ` <span class="badge b-gold">GOVT</span>` : ""}</span><span class="st-${x.d.key} small" style="text-align:right;">${x.d.key === "overdue" ? "Overdue" : fmtDate(x.d.due)}</span></div>`).join("") : `<p>All vaccines are done for now. Well done!</p>`}
+      ${bk ? `<p class="small" style="margin-top:8px;">📅 Booked: <b>${fmtDate(bk.date)}, ${fmtTime(bk.slot)}</b></p>` : next.length && state.sessions.some(s => s.open) ? `<button style="width:100%; margin-top:10px;" onclick="tab('book')">Book a vaccination slot</button>` : ""}</div>
+    ${last ? `<div class="card"><div class="spread"><h3 style="margin:0;">Growth</h3><button class="ghost sm" onclick="tab('grow')">Charts</button></div><p style="margin-top:6px;">${fmtDate(last.date)}: ${last.wt ? last.wt + " kg" : ""}${last.ht ? " · " + last.ht + " cm" : ""}</p>${a && a.wz != null ? `<p class="small muted">Weight around the ${fmtC(a.wz)}th and height around the ${fmtC(a.hz)}th centile for age. Your doctor will explain what this means.</p>` : ""}</div>` : ""}
+    ${ds.inRange ? `<div class="card"><div class="spread"><h3 style="margin:0;">Development</h3><button class="ghost sm" onclick="tab('grow'); ui.growPart='dev'; render(true)">Open</button></div>${ds.latest ? `<div class="fig" style="margin-top:8px;">${devProfileSVG(c, ds.latest)}</div>` : `<p class="small muted">Tell the doctor what ${first(c)} can do now; it takes two minutes.</p>`}</div>` : ""}
+    ${photoStrip(c)}
+    <div class="card"><h3>Clinic</h3>${state.settings.address ? `<p class="small" style="white-space:pre-line;">${esc(state.settings.address)}</p>` : ""}<div class="row">${state.settings.clinicPhone ? `<a class="btn sm" href="tel:${esc(state.settings.clinicPhone)}">Call</a>` : ""}<button class="ghost sm" onclick="tab('msg')">Message the doctor</button></div></div>`;
+}
+
+/* ---------- birthday photo (one close-up per birthday) ---------- */
+function birthdayCard(c) {
+  const w = birthdayPhotoWindow(c); if (!w) return "";
+  if ((state.photos[c.id] || {})[w.slot]) return "";
+  const sent = state.inbox.find(x => x.id === `photo_${c.id}_${w.n}`);
+  if (sent) return `<div class="card flat small">📷 ${ordinal(w.n)} birthday photo sent${sent.done ? "" : ", waiting for the doctor"}.</div>`;
+  return `<div class="card"><h3>🎂 Happy ${ordinal(w.n)} birthday, ${first(c)}!</h3>
+    <p class="small">Send <b>one</b> close-up photo of ${first(c)}'s face for the birthday record: good light, looking at the camera, no filters. You can send it until ${fmtDate(w.to)}.</p>
+    <label class="btn" style="width:100%; justify-content:center; cursor:pointer;">Choose photo<input type="file" accept="image/*" class="hidden" onchange="sendBirthdayPhoto(this)" /></label><div class="err" id="bpErr"></div></div>`;
+}
+function photoStrip(c) {
+  const p = state.photos[c.id] || {}, have = PHOTO_SLOTS.filter(s => safeImg(p[s]));
+  return have.length ? `<div class="card"><h3>Birthday photos</h3><div class="row" style="flex-wrap:nowrap; overflow-x:auto; gap:10px;">${have.map(s => `<div style="text-align:center; flex:none;"><img src="${safeImg(p[s])}" alt="${s}" style="width:84px; height:84px; object-fit:cover; border-radius:12px;" /><div class="small muted">${s === "Birth" ? "Birth" : s}</div></div>`).join("")}</div></div>` : "";
+}
+window.sendBirthdayPhoto = async input => {
+  const c = child(), w = birthdayPhotoWindow(c), f = input.files?.[0]; input.value = ""; if (!f || !w) return;
+  openDialog({ title: `${ordinal(w.n)} birthday photo`, body: `<p class="small">Only one photo can be sent for this birthday. Send this one?</p><div id="bpPrev" class="muted small">Preparing…</div>`, ok: "Send",
+    onOk: async () => {
+      const image = window._bpImg; if (!image) { dlgErr("Still preparing the photo."); return false; }
+      try { await FBX.setDoc(D("inbox", `photo_${c.id}_${w.n}`), { type: "photo", childId: c.id, uid: me().uid, phone: me().phoneNumber, at: nowISO(), done: false, data: { age: w.n, image } }); toast("Photo sent to the doctor. Thank you!"); }
+      catch (e) { dlgErr(e.code === "permission-denied" ? "A photo for this birthday has already been sent." : "Could not send: " + (e.code || e.message)); return false; }
+    } });
+  window._bpImg = "";
+  try { window._bpImg = await compressImage(f, 640, 0.75); $("bpPrev").innerHTML = `<img src="${window._bpImg}" alt="" style="max-width:100%; max-height:260px; border-radius:12px;" />`; }
+  catch (e) { $("bpPrev").textContent = "Could not read that photo. Try another."; }
+};
+
+/* ---------- vaccines ---------- */
+function pVax(c) {
+  const expected = new Set(scheduleFor(c).map(v => v.id)); let lastLabel = "";
+  const rows = displaySchedule(c).map(v => {
+    const rec = c.doses[v.id], chosen = expected.has(v.id) || rec;
+    const d = chosen ? doseInfo(c, v) : { key: "notreq", text: "Not in chosen plan", due: addDays(c.dob, v.at) };
+    const grp = v.label !== lastLabel ? `<h4 style="margin:14px 0 2px;">${esc(v.label)}</h4>` : ""; lastLabel = v.label;
+    return `${grp}<div class="vrow" ${chosen ? "" : 'style="opacity:.55"'}><span><span class="${v.uip ? "uip" : ""}">${esc(v.name)}</span> ${v.uip ? `<span class="badge b-gold">GOVT</span>` : `<span class="badge b-line">IAP</span>`}</span><span class="small st-${d.key}" style="text-align:right;">${rec?.date ? "✓ " + fmtDate(rec.date) : esc(d.text)}${!rec?.date && d.key !== "notreq" && d.key !== "missed" ? `<div class="muted">${fmtDate(d.due)}</div>` : ""}</span></div>`;
+  }).join("");
+  return `<div class="card"><h3>${first(c)}'s vaccines</h3>
+    <p class="small"><span class="badge b-gold">GOVT</span> = Government programme (UIP) vaccine, free at government centres. <span class="badge b-line">IAP</span> = extra vaccine advised by the Indian Academy of Pediatrics.</p>
+    <p class="small muted">Plan chosen with your doctor: <b>${c.schedule === "UIP" ? "Government vaccines only" : "Full IAP schedule"}</b></p>${rows}</div>
+    ${c.otherDoses.length ? `<div class="card"><h3>Other doses</h3>${c.otherDoses.map(o => `<div class="vrow"><span>${esc(o.name)}</span><span class="small">${fmtDate(o.date)}</span></div>`).join("")}</div>` : ""}`;
+}
+
+/* ---------- growth & development ---------- */
+function pGrow(c) {
+  const part = ui.growPart || "growth", ageM = ageDays(c.dob) / MO, ref = ageM <= 60 ? "WHO" : "IAP";
+  const mine = state.inbox.filter(x => x.childId === c.id && !x.done);
+  const head = `<div class="row" style="margin-bottom:10px;"><button class="chip ${part === "growth" ? "on" : ""}" onclick="ui.growPart='growth'; render(true)">Growth</button><button class="chip ${part === "dev" ? "on" : ""}" onclick="ui.growPart='dev'; render(true)">Development</button></div>`;
+  if (part === "dev") return head + pDev(c, mine);
+  return `${head}
+    ${sexN(c) && c.growth.length ? `<div class="card"><div class="row" style="margin-bottom:8px;">${[["wt", "Weight"], ["ht", ageM < 24 ? "Length" : "Height"], ["bmi", "BMI"], ...(ref === "WHO" ? [["hc", "Head"]] : [])].map(([k, l]) => `<button class="chip ${ui.chart === k ? "on" : ""}" onclick="ui.chart='${k}'; render(true)">${l}</button>`).join("")}</div>
+      <div class="fig">${growthSVG(c, ui.chart, ref)}</div><p class="small muted" style="margin-top:6px;">Curves are ${ref === "WHO" ? "WHO Child Growth Standards" : "IAP 2015 Indian growth charts"}. Dots are ${first(c)}'s measurements. Following any curve steadily is usually healthy; ask the doctor about sudden jumps or drops.</p></div>` : ""}
+    <div class="card"><h3>Add a measurement from home</h3>
+      <div class="grid2"><div class="fg"><label class="f" for="mDate">Date</label><input type="date" id="mDate" value="${todayISO()}" min="${esc(c.dob)}" max="${todayISO()}" /></div>
+      <div class="fg"><label class="f" for="mWt">Weight (kg)</label><input id="mWt" type="number" step="0.01" inputmode="decimal" /></div>
+      <div class="fg"><label class="f" for="mHt">${ageM < 24 ? "Length" : "Height"} (cm)</label><input id="mHt" type="number" step="0.1" inputmode="decimal" /></div>
+      ${ageM < 36 ? `<div class="fg"><label class="f" for="mHc">Head (cm, optional)</label><input id="mHc" type="number" step="0.1" inputmode="decimal" /></div>` : ""}</div>
+      <div class="err" id="mErr"></div><button style="width:100%;" onclick="sendGrowth()">Send to doctor</button>
+      <p class="small muted" style="margin-top:8px;">The doctor checks it before it goes on the chart. Weigh without shoes and heavy clothes.</p></div>
+    ${mine.filter(x => x.type === "growth").map(x => `<div class="card flat small">⏳ Waiting for the doctor: ${fmtDate(x.data.date)} · ${x.data.wt ?? "—"} kg · ${x.data.ht ?? "—"} cm</div>`).join("")}
+    <div class="card"><h3>Measurements</h3>${c.growth.length ? [...c.growth].sort((a, b) => b.date.localeCompare(a.date)).map(g => `<div class="vrow small"><span>${fmtDate(g.date)}${g.by === "parent" ? " (home)" : ""}</span><span>${g.wt ?? "—"} kg · ${g.ht ?? "—"} cm${g.hc ? " · HC " + g.hc : ""}</span></div>`).join("") : `<p class="muted">No measurements yet.</p>`}</div>`;
+}
+window.sendGrowth = async () => {
+  const c = child(), n = id => { const v = $(id)?.value; return v === "" || v == null ? null : Number(v); };
+  const date = $("mDate").value, wt = n("mWt"), ht = n("mHt"), hc = n("mHc"), err = m => $("mErr").textContent = m;
+  if (!isISO(date) || date < c.dob || date > todayISO()) return err("Pick a date between birth and today.");
+  if (wt == null && ht == null && hc == null) return err("Enter weight or height.");
+  if (wt != null && !(wt >= 0.4 && wt <= 200)) return err("Weight should be in kg, e.g. 9.5");
+  if (ht != null && !(ht >= 25 && ht <= 230)) return err("Height should be in cm, e.g. 76.5");
+  if (hc != null && !(hc >= 20 && hc <= 70)) return err("Head size should be in cm, e.g. 45");
+  try { await FBX.addDoc(C("inbox"), { type: "growth", childId: c.id, uid: me().uid, phone: me().phoneNumber, at: nowISO(), done: false, data: { date, wt, ht, hc } }); toast("Sent to the doctor. Thank you!"); render(true); }
+  catch (e) { err("Could not send: " + (e.code || e.message)); }
+};
+function pDev(c, mine) {
+  const ds = devStatus(c), age = Math.max(0, ds.age);
+  if (!ds.inRange && !ds.latest) return `<div class="card"><p>The milestone checklist covers birth to 6 years. Talk to the doctor about school progress at the next visit.</p></div>`;
+  // Up to 14 questions: skills typical for this age that aren't recorded yet, most recent first.
+  const todo = ds.inRange ? MS.filter(m => !c.ms[m.id]?.date && m.med <= age + 3 && m.med >= age - 12).sort((x, y) => y.med - x.med).slice(0, 14).sort((x, y) => x.d.localeCompare(y.d) || x.med - y.med) : [];
+  const waiting = mine.filter(x => x.type === "milestones");
+  return `${ds.latest ? `<div class="card"><h3>${first(c)}'s development</h3><p class="small muted">Each bar shows the age level ${first(c)} has reached in that area. The dashed line is ${first(c)}'s age. Children grow at their own pace; the doctor reads this with you.</p><div class="fig">${devProfileSVG(c, ds.latest)}</div>${ds.checks.length > 1 ? `<div class="fig" style="margin-top:8px;">${devProgressSVG(c)}</div>` : ""}</div>` : ""}
+    ${waiting.length ? `<div class="card flat small">⏳ Your last answers (${fmtStamp(waiting[0].at)}) are waiting for the doctor.</div>` : ""}
+    ${todo.length ? `<div class="card" id="pDev"><h3>What can ${first(c)} do now?</h3><p class="muted small">Tap Yes or Not yet. There are no wrong answers.</p>
+      ${todo.map(m => `<div class="ms-item"><span class="dom" style="background:${DOM[m.d].color}; color:#fff;" title="${DOM[m.d].name}">${m.med}m</span><span>${esc(m.t)}<div class="small muted">${DOM[m.d].name}</div></span><span class="yn" data-id="${m.id}"><button type="button" onclick="ynSet(this,1)">Yes</button><button type="button" onclick="ynSet(this,0)">Not yet</button></span></div>`).join("")}
+      <label class="check" style="margin-top:10px;"><input type="checkbox" id="pdReg"/> <span>${first(c)} has stopped doing something they used to do</span></label>
+      <div class="fg" style="margin-top:8px;"><label class="f" for="pdNote">Anything else you'd like the doctor to know? (optional)</label><textarea id="pdNote" maxlength="500" style="min-height:60px;"></textarea></div>
+      <div class="err" id="pErr"></div><button style="width:100%; margin-top:6px;" onclick="sendDev()">Send to doctor</button></div>` : ds.inRange ? `<div class="card"><p>Nothing to answer right now. Check again next month.</p></div>` : ""}`;
+}
+window.ynSet = (btn, v) => { const w = btn.parentElement; w.querySelectorAll("button").forEach(b => b.className = ""); btn.className = v ? "on-y" : "on-n"; };
+window.sendDev = async () => {
+  const c = child(), answers = {};
+  document.querySelectorAll("#pDev .yn[data-id]").forEach(w => { const v = w.querySelector(".on-y") ? 1 : w.querySelector(".on-n") ? 0 : null; if (v !== null) answers[w.dataset.id] = v; });
+  if (!Object.keys(answers).length) return $("pErr").textContent = "Please answer at least one question.";
+  try { await FBX.addDoc(C("inbox"), { type: "milestones", childId: c.id, uid: me().uid, phone: me().phoneNumber, at: nowISO(), done: false, data: { date: todayISO(), answers, regression: $("pdReg").checked, note: $("pdNote").value.trim() } }); toast("Thank you! Sent to the doctor."); render(true); }
+  catch (e) { $("pErr").textContent = "Could not send: " + (e.code || e.message); }
+};
+
+/* ---------- booking ---------- */
+const claimCount = (date, slot) => state.claims.filter(x => x.date === date && x.slot === slot).length;
+function slotPast(date, slot) { if (date > todayISO()) return false; const [h, m] = slot.split(":").map(Number), n = new Date(); return h * 60 + m <= n.getHours() * 60 + n.getMinutes() + 15; }
+function pBook(c) {
+  const open = state.sessions.filter(s => s.open && (s.slots || []).some(t => !slotPast(s.id, t)));
+  const mine = state.bookings.filter(b => b.date >= todayISO() && b.status === "booked").sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
+  if (!ui.day || !open.find(s => s.id === ui.day)) ui.day = open[0]?.id || null;
+  const s = open.find(x => x.id === ui.day), due = nextDoses(c, 4).filter(x => x.d.key !== "upcoming" || x.d.due <= addDays(todayISO(), 45));
+  const already = s && state.bookings.find(b => b.childId === c.id && b.date === s.id && b.status === "booked");
+  return `
+    ${mine.length ? `<div class="card"><h3>Your appointments</h3>${mine.map(b => `<div class="vrow"><span><b>${fmtDate(b.date)}</b>, ${fmtTime(b.slot)}<div class="small muted">${esc(b.childName)}${b.vaccines?.length ? " · " + esc(b.vaccines.join(", ")) : ""}</div></span><button class="ghost sm" onclick="cancelMine('${b.id}')">Cancel</button></div>`).join("")}</div>` : ""}
+    <div class="card"><h3>Book a vaccination visit for ${first(c)}</h3>
+      ${due.length ? `<p class="small">Due soon: ${due.map(x => `<span class="${x.v.uip ? "uip" : ""}">${esc(x.v.name)}</span>`).join(", ")}</p>` : `<p class="small muted">No vaccine is due in the next 6 weeks, but you can still book a visit.</p>`}
+      ${open.length ? `<label class="f">Choose a day</label><div class="days">${open.map(x => { const left = x.slots.reduce((n, t) => n + Math.max(0, x.capacity - claimCount(x.id, t)), 0); const d = parseISO(x.id); return `<button class="${x.id === ui.day ? "sel" : "ghost"}" onclick="ui.day='${x.id}'; render(true)"><span class="small">${WEEKDAYS[d.getDay()]}</span><b>${d.getDate()} ${d.toLocaleString("en-IN", { month: "short" })}</b><span class="small">${left ? left + " left" : "full"}</span></button>`; }).join("")}</div>
+        ${s ? `<p class="small muted" style="margin-top:10px;">${fmtTime(s.start)}–${fmtTime(s.end)}${s.note ? " · " + esc(s.note) : ""}</p>
+        ${already ? `<p class="st-given">Already booked for this day at ${fmtTime(already.slot)}.</p>` : `<label class="f">Choose a time</label><div class="slots">${s.slots.map(t => { const full = claimCount(s.id, t) >= s.capacity || slotPast(s.id, t); return `<button class="${full ? "ghost full" : "ghost"}" ${full ? "disabled" : ""} onclick="bookSlot('${s.id}','${t}')">${fmtTime(t)}</button>`; }).join("")}</div>`}` : ""}`
+      : `<p class="muted">The clinic hasn't opened any immunisation days for booking yet.${state.settings.clinicPhone ? ` Please call <a href="tel:${esc(state.settings.clinicPhone)}">${esc(state.settings.clinicPhone)}</a>.` : ""}</p>`}
+    </div>`;
+}
+window.bookSlot = (date, slot) => {
+  const c = child(), s = state.sessions.find(x => x.id === date), due = nextDoses(c, 4).filter(x => x.d.key !== "upcoming" || x.d.due <= addDays(todayISO(), 45));
+  openDialog({ title: "Confirm appointment", body: `<p><b>${esc(c.name)}</b><br>${fmtDate(date)} (${WEEKDAYS[parseISO(date).getDay()]}) at <b>${fmtTime(slot)}</b></p>${due.length ? `<p class="small">For: ${due.map(x => esc(x.v.name)).join(", ")}</p>` : ""}<p class="small muted">Please bring the vaccination card. Cancel in the app if you can't come.</p>`, ok: "Book",
+    onOk: async () => {
+      const u = me(), used = new Set(state.claims.filter(x => x.date === date && x.slot === slot).map(x => x.n));
+      for (let n = 1; n <= s.capacity; n++) {
+        if (used.has(n)) continue;
+        const id = `${date}_${slot.replace(":", "")}_${n}`, b = FBX.writeBatch(db);
+        b.set(D("bookings", id), { date, slot, n, childId: c.id, childName: c.name, uid: u.uid, phone: u.phoneNumber, status: "booked", at: nowISO(), vaccines: due.map(x => x.v.name) });
+        b.set(D("claims", id), { date, slot, n });
+        try { await b.commit(); toast("Booked! See you then."); ui.tab = "home"; setTimeout(render, 50); return; } catch (e) { if (e.code !== "permission-denied") { dlgErr("Could not book: " + (e.code || e.message)); return false; } }
+      }
+      dlgErr("Sorry, that time just filled up. Please pick another."); return false;
+    } });
+};
+window.cancelMine = id => {
+  const b = state.bookings.find(x => x.id === id);
+  openDialog({ title: "Cancel appointment?", body: `<p>${fmtDate(b.date)}, ${fmtTime(b.slot)} for ${esc(b.childName)}.</p>`, ok: "Cancel appointment", cancel: "Keep", danger: true,
+    onOk: async () => { const bt = FBX.writeBatch(db); bt.delete(D("claims", id)); bt.delete(D("bookings", id)); try { await bt.commit(); toast("Appointment cancelled"); } catch (e) { dlgErr("Could not cancel: " + (e.code || e.message)); return false; } } });
+};
+
+/* ---------- messages ---------- */
+function pMsg(c) {
+  const list = state.msgs[c.id] || [];
+  return `<div class="card"><h3>Messages with ${esc(state.settings.doctorName || "the clinic")}</h3>
+    <div class="chat">${list.length ? list.map(m => `<div class="bubble ${m.from === "parent" ? "me" : "them"}"><div style="white-space:pre-wrap;">${esc(m.text)}</div><div class="small muted">${esc(fmtStamp(m.at))}</div></div>`).join("") : `<p class="muted">No messages yet. Notices from the doctor appear here.</p>`}<div id="chatEnd"></div></div></div>
+    <div class="card"><textarea id="pmText" maxlength="2000" placeholder="Write to the doctor (not for emergencies)"></textarea><div class="err" id="pmErr"></div><button style="width:100%; margin-top:8px;" onclick="sendMsg()">Send</button>
+    <p class="small muted" style="margin-top:8px;">For an emergency, ${state.settings.clinicPhone ? `call <a href="tel:${esc(state.settings.clinicPhone)}">${esc(state.settings.clinicPhone)}</a> or ` : ""}go to the nearest hospital. The doctor replies during clinic hours.</p></div>`;
+}
+function markRead(c) {
+  (state.msgs[c.id] || []).filter(m => m.from === "doctor" && !m.readByParent).forEach(m => { m.readByParent = true; FBX.updateDoc(D("children", c.id, "messages", m.id), { readByParent: true }).catch(() => {}); });
+  renderNav();
+}
+window.sendMsg = async () => {
+  const c = child(), t = $("pmText").value.trim(); if (!t) return;
+  const u = me(), at = nowISO(), b = FBX.writeBatch(db);
+  b.set(FBX.doc(C("children", c.id, "messages")), { from: "parent", uid: u.uid, text: t, at });
+  b.set(FBX.doc(C("inbox")), { type: "message", childId: c.id, uid: u.uid, phone: u.phoneNumber, at, done: false, data: { text: t } });
+  $("pmText").value = "";
+  try { await b.commit(); render(true); } catch (e) { $("pmErr").textContent = "Could not send: " + (e.code || e.message); $("pmText").value = t; }
+};
+
+/* ---------- menu ---------- */
+window.menu = () => openDialog({ title: "Settings", body: `<p class="small">Signed in as <b>${esc(me()?.phoneNumber || "")}</b></p>
+  <div class="row"><button class="ghost sm" id="mnNotify">${"Notification" in window && Notification.permission === "granted" ? "Alerts are on ✓" : "Turn on message alerts"}</button><button class="ghost sm" id="mnOut">Sign out</button></div>
+  <p class="small muted" style="margin-top:10px;">Install: in Chrome tap ⋮ → "Add to Home screen"; on iPhone tap Share → "Add to Home Screen".</p>`, ok: "Close", cancel: "", onOk: () => true });
+document.addEventListener("click", async e => {
+  if (e.target.id === "mnOut") { closeDialog(); await FBX.signOut(auth); }
+  if (e.target.id === "mnNotify" && "Notification" in window) { const p = await Notification.requestPermission(); toast(p === "granted" ? "Alerts are on" : "Alerts not allowed", p !== "granted"); closeDialog(); }
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+window.render = render;
+Object.defineProperty(window, "ui", { get: () => ui });
+boot();
+}
+</script>
+</body>
+</html>

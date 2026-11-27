@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pediatric Progress Card</title>
+<meta name="theme-color" content="#2C3522" />
+<style>
+/*
+  VOICE: calm clinical tool for a pediatrician's desk; dense but quiet.
+  IDEA: the child's health card the clinic hands over, kept in a locked drawer.
+  PICTURE: growth curves drawn against WHO / IAP centiles; the vaccine card.
+  COLOUR and TYPE: the clinic's own olive and marigold; system sans.
+  LAYOUT: patient list left, child card right; stacks under 860px.
+*/
+:root {
+  --bg: #2C3522; --card: #39442B; --card2: #323C26; --dark: #1F2617; --line: rgba(244,196,48,.28);
+  --gold: #F4C430; --ink: #FFFFFF; --muted: #CBD5BC; --ok: #5DBB63; --warn: #FF8A5C; --info: #8FD3E8; --grey: #8A9478;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 500 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif; overflow-x: clip; }
+h1, h2, h3, h4 { color: var(--gold); margin: 0 0 10px; line-height: 1.15; font-weight: 800; }
+h2 { font-size: 24px; } h3 { font-size: 18px; } h4 { font-size: 15px; }
+p { margin: 0 0 10px; }
+a { color: var(--gold); }
+.muted { color: var(--muted); font-size: 14px; }
+.small { font-size: 13px; }
+.gold { color: var(--gold); }
+.hidden { display: none !important; }
+
+button, .btn { font: inherit; font-weight: 700; font-size: 15px; border-radius: 10px; padding: 9px 14px; min-height: 40px; cursor: pointer;
+  background: var(--gold); color: #1A2012; border: 1px solid var(--gold); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; }
+button.ghost, .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button.ghost:hover, .btn.ghost:hover { border-color: var(--gold); }
+button.danger { background: var(--warn); border-color: var(--warn); color: #fff; }
+button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+button.sm, .btn.sm { padding: 5px 10px; min-height: 32px; font-size: 13px; border-radius: 8px; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--dark); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; }
+textarea { min-height: 80px; resize: vertical; }
+label.f { display: block; color: var(--gold); font-size: 14px; font-weight: 700; margin: 0 0 4px; }
+.fg { margin-bottom: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px 14px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row-end { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.spread { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: flex-start; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.check input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+.card.flat { background: var(--card2); }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+.b-ok { background: var(--ok); color: #fff; } .b-warn { background: var(--warn); color: #fff; } .b-grey { background: #5E6752; color: #fff; }
+.b-gold { background: var(--gold); color: #1A2012; } .b-info { background: #2F5D6B; color: #fff; } .b-line { border: 1px solid var(--line); color: var(--muted); }
+
+/* App chrome */
+.topbar { position: sticky; top: 0; z-index: 50; background: var(--dark); border-bottom: 2px solid var(--gold); padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.brand { font-weight: 800; color: var(--gold); font-size: 18px; line-height: 1.1; }
+.brand small { display: block; color: var(--muted); font-weight: 600; font-size: 12px; }
+.savestate { font-size: 12px; color: var(--muted); }
+.layout { display: grid; grid-template-columns: 320px minmax(0,1fr); min-height: calc(100vh - 62px); }
+.side { background: var(--dark); border-right: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.main { padding: 20px; max-width: 1240px; width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; min-height: 30px; font-size: 13px; }
+.chip.on { background: var(--gold); color: #1A2012; border-color: var(--gold); }
+.plist { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.pitem { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; color: var(--ink); width: 100%; display: block; font-weight: 500; }
+.pitem.on { border: 2px solid var(--gold); background: #465435; }
+.pitem .nm { color: var(--gold); font-weight: 800; }
+
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 4px; }
+.tab { background: var(--dark); color: var(--ink); border: 1px solid var(--line); white-space: nowrap; }
+.tab.on { background: var(--gold); color: #1A2012; border-color: var(--gold); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { background: var(--dark); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.stat .n { font-size: clamp(22px, 3vw, 30px); font-weight: 800; color: var(--gold); line-height: 1.1; }
+.stat .l { font-size: 13px; color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 8px 8px; text-align: left; vertical-align: top; }
+table.t th { color: var(--gold); font-size: 13px; white-space: nowrap; }
+table.t td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.grp td { background: var(--card2); color: var(--gold); font-weight: 800; font-size: 13px; }
+.st-given { color: var(--ok); font-weight: 700; } .st-overdue { color: var(--warn); font-weight: 800; } .st-due { color: var(--gold); font-weight: 800; }
+.st-upcoming { color: var(--muted); } .st-missed, .st-notreq, .st-waiting { color: var(--grey); }
+.uip { color: var(--gold); font-weight: 800; }
+.alist .a { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.alist .a:last-child { border-bottom: 0; }
+.alist .a:hover .who { text-decoration: underline; }
+
+.fig { background: #fff; border-radius: 12px; padding: 6px; }
+.fig svg { display: block; width: 100%; height: auto; }
+
+.ms-item { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.dom { font-size: 11px; font-weight: 800; border-radius: 6px; padding: 2px 0; text-align: center; color: #1A2012; }
+.dom-S { background: #F7A8B8; } .dom-L { background: #8FD3E8; } .dom-C { background: #C7B8F5; } .dom-M { background: #A8E6A1; }
+.yn { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.yn button { border: 0; border-radius: 0; background: transparent; color: var(--ink); min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.yn button.on-y { background: var(--ok); color: #fff; } .yn button.on-n { background: var(--warn); color: #fff; }
+
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.photo { background: var(--dark); border: 1px dashed var(--line); border-radius: 12px; padding: 8px; text-align: center; }
+.photo img, .photo .ph { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; }
+canvas.sig { background: #fff; border-radius: 10px; width: 100%; height: 140px; touch-action: none; display: block; }
+
+/* Auth */
+.auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.auth .box { max-width: 480px; width: 100%; }
+.lockmark { width: 56px; height: 56px; border-radius: 16px; background: var(--gold); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+
+/* Parent mode */
+.parent { max-width: 520px; margin: 0 auto; padding: 16px; }
+.parent .hero { background: var(--card); border: 2px solid var(--gold); border-radius: 20px; padding: 18px; margin-bottom: 14px; }
+
+/* Dialogs & toast */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 900; }
+.modal.open { display: flex; }
+.modal .box { background: var(--card); border: 2px solid var(--gold); border-radius: 16px; padding: 20px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; }
+#dialog { z-index: 950; } #dialog .box { max-width: 460px; }
+.err { color: #FFB199; font-size: 14px; min-height: 1.2em; margin: 6px 0; }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--dark); color: #fff; border: 2px solid var(--gold); border-radius: 12px; padding: 10px 16px; z-index: 1000; max-width: 92vw; display: none; }
+.toast.show { display: block; } .toast.bad { border-color: var(--warn); }
+.banner { background: #5a2a1c; border: 1px solid var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-bottom: 12px; }
+.note { background: var(--card2); border-left: 4px solid var(--gold); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+
+#printArea { display: none; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .plist { max-height: 260px; }
+}
+@media (max-width: 600px) {
+  .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+  .main { padding: 12px; }
+  table.t { font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) { .pitem, button { transition: background .12s, border-color .12s; } }
+
+@media print {
+  body { background: #fff !important; color: #111 !important; font-size: 12px; }
+  #authView, #appView, #parentView, .modal, .toast { display: none !important; }
+  #printArea { display: block !important; }
+  #printArea h1, #printArea h2, #printArea h3 { color: #1F2617 !important; }
+  #printArea table { width: 100%; border-collapse: collapse; }
+  #printArea th, #printArea td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+  #printArea .pb { page-break-before: always; }
+  #printArea .fig { border: 1px solid #999; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOCK / SETUP SCREEN ================= -->
+<div id="authView" class="auth"><div class="box card" id="authBox"><p class="muted">Loading…</p></div></div>
+
+<!-- ================= CLINIC APP (only after admin unlock) ================= -->
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div>
+      <div class="brand" id="brandName">Pediatric Progress Card<small>0–18 years · IAP &amp; UIP</small></div>
+    </div>
+    <div class="row">
+      <span class="savestate" id="saveState"></span>
+      <button class="ghost" onclick="go('home')">Clinic home</button>
+      <button onclick="openChildForm()">+ Enroll child</button>
+      <button class="ghost" onclick="go('settings')">Settings</button>
+      <button class="ghost" onclick="lockApp('manual')" title="Lock and clear the screen">🔒 Lock</button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="side">
+      <input type="search" id="search" placeholder="Search name, parent, phone" oninput="ui.search=this.value; renderSide()" />
+      <div class="chips" id="filterChips"></div>
+      <div class="plist" id="plist"></div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+
+<!-- ================= PARENT VIEW (handed over by the admin) ================= -->
+<div id="parentView" class="hidden"></div>
+
+<!-- ================= CHILD FORM ================= -->
+<div class="modal" id="childModal"><div class="box" id="childBox"></div></div>
+
+<!-- ================= GENERIC DIALOG ================= -->
+<div class="modal" id="dialog"><div class="box">
+  <h3 id="dlgTitle"></h3>
+  <div id="dlgBody"></div>
+  <div id="dlgErr" class="err"></div>
+  <div class="row-end"><button class="ghost" id="dlgCancel">Cancel</button><button id="dlgOk">OK</button></div>
+</div></div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+
+<script>
+{
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad2 = n => String(n).padStart(2, "0");
+const toISO = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const todayISO = () => toISO(today0());
+const isISO = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && toISO(parseISO(s)) === s;
+const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + Math.round(n)); return toISO(d); };
+const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+const daysAgoISO = n => addDays(todayISO(), -n);
+const ageDays = (dob, on = todayISO()) => Math.max(0, daysBetween(dob, on));
+const MO = 30.4375, YR = 365.25;
+const fmtDate = iso => { if (!isISO(iso)) return esc(iso || "—"); const d = parseISO(iso); return `${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]} ${d.getFullYear()}`; };
+function calMonths(dob, on = todayISO()) {
+  const b = parseISO(dob), t = parseISO(on);
+  let m = (t.getFullYear() - b.getFullYear()) * 12 + (t.getMonth() - b.getMonth());
+  if (t.getDate() < b.getDate()) m--;
+  return Math.max(0, m);
+}
+function ageText(dob, on = todayISO()) {
+  const d = ageDays(dob, on), m = calMonths(dob, on);
+  if (m < 1) return `${d} day${d === 1 ? "" : "s"}`;
+  if (m < 24) { const extra = daysBetween(addMonthsISO(dob, m), on); return `${m} m${extra ? " " + extra + " d" : ""}`; }
+  return `${Math.floor(m / 12)} y ${m % 12} m`;
+}
+function addMonthsISO(iso, m) { const d = parseISO(iso); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + m); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return toISO(d); }
+// Corrected age for preterm babies (<37 weeks), used for growth & development until 24 months
+function correctionDays(child) { const ga = Number(child.gaWeeks) || 40; return ga < 37 ? Math.round((40 - ga) * 7) : 0; }
+function devAgeMonths(child, on = todayISO()) {
+  const chrono = ageDays(child.dob, on) / MO, corr = correctionDays(child);
+  return corr && chrono < 24 ? (ageDays(child.dob, on) - corr) / MO : chrono;
+}
+function nextBirthday(dob) {
+  const b = parseISO(dob), t = today0();
+  const mk = y => { const d = new Date(y, b.getMonth(), b.getDate()); return d.getMonth() === b.getMonth() ? d : new Date(y, 1, 28); };
+  let d = mk(t.getFullYear());
+  if ((d - t) / 86400000 < -1 || d <= b) d = mk(t.getFullYear() + 1);
+  return d;
+}
+const uid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const SAFE_IMG = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const SAFE_PDF = /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/;
+const safeImg = u => typeof u === "string" && SAFE_IMG.test(u) ? u : "";
+function waNumber(phone) { let d = String(phone || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("0")) d = d.slice(1); if (d.length === 10) d = "91" + d; return d; }
+
+function toast(msg, bad) { const t = $("toast"); t.textContent = msg; t.className = "toast show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast", bad ? 6000 : 2800); }
+
+function openDialog({ title, body = "", ok = "OK", cancel = "Cancel", danger = false, onOk }) {
+  $("dlgTitle").textContent = title; $("dlgBody").innerHTML = body; $("dlgErr").textContent = "";
+  const okB = $("dlgOk"), cB = $("dlgCancel");
+  okB.textContent = ok; okB.className = danger ? "danger" : ""; okB.disabled = false;
+  cB.textContent = cancel || ""; cB.style.display = cancel ? "" : "none";
+  okB.onclick = async () => {
+    okB.disabled = true;
+    try { const r = onOk ? await onOk() : true; if (r !== false) closeDialog(); }
+    finally { okB.disabled = false; }
+  };
+  cB.onclick = closeDialog;
+  $("dlgBody").onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); okB.click(); } };
+  $("dialog").classList.add("open");
+  ($("dlgBody").querySelector("input,select,textarea") || okB).focus();
+}
+const closeDialog = () => $("dialog").classList.remove("open");
+const dlgErr = m => { $("dlgErr").textContent = m; };
+
+function readAsDataURL(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); }); }
+function compressImage(file, maxSide, q) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("unreadable image")); };
+    img.src = url;
+  });
+}
+
+/* =====================================================================
+   2. ENCRYPTED VAULT (AES-GCM 256, key from admin password via PBKDF2)
+   Everything about patients lives only inside the encrypted blob.
+   Nothing readable is stored in the browser.
+   ===================================================================== */
+const ITER = 310000;
+const TE = new TextEncoder(), TD = new TextDecoder();
+const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pw, salt, iter = ITER) {
+  const base = await crypto.subtle.importKey("raw", TE.encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+const IDB = {
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      let r; try { r = indexedDB.open("ppc-secure-v2", 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onsuccess = () => { this.db = r.result; res(r.result); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  async del(k) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+};
+let memoryOnly = false, cryptoOK = !!(window.crypto && crypto.subtle);
+let vaultKey = null, vaultSalt = null, verifier = null, state = null;
+let saveChain = Promise.resolve();
+
+async function makeVerifier() { const iv = crypto.getRandomValues(new Uint8Array(12)); verifier = { iv, ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, vaultKey, TE.encode("ok")) }; }
+async function verifyPassword(pw) {
+  try { const k = await deriveKey(pw, vaultSalt); await crypto.subtle.decrypt({ name: "AES-GCM", iv: verifier.iv }, k, verifier.ct); return true; }
+  catch (e) { return false; }
+}
+async function encryptState(key, salt) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, TE.encode(JSON.stringify(state)));
+  return { v: 2, salt, iter: ITER, iv, ct, savedAt: Date.now() };
+}
+async function persistNow() {
+  if (!vaultKey || !state) return;
+  setSave("saving");
+  const rec = await encryptState(vaultKey, vaultSalt);
+  if (!memoryOnly) await IDB.set("vault", rec);
+  setSave(memoryOnly ? "memory" : "saved");
+}
+function persist() {
+  saveChain = saveChain.then(persistNow).catch(e => { setSave("error"); toast("Could not save: " + (e?.message || e), true); });
+  return saveChain;
+}
+function setSave(s) {
+  const el = $("saveState"); if (!el) return;
+  el.textContent = { saving: "Saving…", saved: "🔒 Encrypted · saved", memory: "⚠ Not saved on this device", error: "⚠ Save failed" }[s] || "";
+  el.style.color = s === "error" || s === "memory" ? "var(--warn)" : "";
+}
+
+/* =====================================================================
+   3. SCHEDULES — IAP ACVIP 2023 and Government UIP
+   at/end are days from birth. end = last day of the recommended window
+   (default at+28). expires: a missed dose is not caught up later.
+   after: [doseId, minDays] — due no earlier than that many days after it.
+   ===================================================================== */
+const r = Math.round, M_ = x => r(x * MO), Y_ = x => r(x * YR);
+const IAP_SCHEDULE = [
+  { id: "bcg", at: 0, end: Y_(1), label: "Birth", name: "BCG", uip: 1 },
+  { id: "opv0", at: 0, end: 15, label: "Birth", name: "OPV-0", uip: 1, expires: 1 },
+  { id: "hepb1", at: 0, end: 1, label: "Birth", name: "Hep B-1", note: "Within 24 hours of birth", uip: 1, expires: 1 },
+  { id: "dtp1", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: 42, label: "6 weeks", name: "DTwP/DTaP-1 + IPV-1 + Hib-1 + Hep B-2", note: "Hexavalent or separate vaccines", uip: 1, uipAs: "Pentavalent-1 (+ OPV, fIPV) in UIP" },
+  { id: "rota1", at: 42, end: 105, label: "6 weeks", name: "Rotavirus-1", note: "First dose by 15 weeks", uip: 1, expires: 1 },
+  { id: "pcv1", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: 42, label: "6 weeks", name: "PCV-1", uip: 1 },
+  { id: "dtp2", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: 70, label: "10 weeks", name: "DTwP/DTaP-2 + IPV-2 + Hib-2 + Hep B-3", uip: 1, uipAs: "Pentavalent-2 in UIP" },
+  { id: "rota2", at: 70, end: M_(8), label: "10 weeks", name: "Rotavirus-2", uip: 1, expires: 1 },
+  { id: "pcv2", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: 70, label: "10 weeks", name: "PCV-2", uip: 0 },
+  { id: "dtp3", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: 98, label: "14 weeks", name: "DTwP/DTaP-3 + IPV-3 + Hib-3 (± Hep B-4)", note: "Hep B-4 optional when in a combination vaccine", uip: 1, uipAs: "Pentavalent-3 in UIP" },
+  { id: "rota3", at: 98, end: M_(8), label: "14 weeks", name: "Rotavirus-3", note: "Not needed if 2-dose RV1 was used", uip: 1, expires: 1, skippable: 1 },
+  { id: "pcv3", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: 98, label: "14 weeks", name: "PCV-3", uip: 1, uipAs: "PCV-2 at 14 weeks in UIP" },
+  { id: "flu1", at: M_(6), end: M_(12), label: "6 months", name: "Influenza-1", note: "First season: 2 doses 4 weeks apart", uip: 0 },
+  { id: "flu2", at: M_(7), end: M_(12), label: "7 months", name: "Influenza-2", after: ["flu1", 28], uip: 0 },
+  { id: "tcv", stop: Y_(15), at: M_(6), end: M_(9), label: "6–9 months", name: "Typhoid conjugate (TCV)", note: "Single dose; no booster recommended", uip: 0 },
+  { id: "mmr1", at: M_(9), label: "9 months", name: "MMR-1", uip: 1, uipAs: "MR-1 in UIP" },
+  { id: "hepa1", at: M_(12), label: "12 months", name: "Hep A-1", note: "Live vaccine = single dose; inactivated = 2 doses", uip: 0 },
+  { id: "mmr2", at: M_(15), label: "15 months", name: "MMR-2", uip: 1, uipAs: "MR-2 at 16–24 m in UIP" },
+  { id: "var1", at: M_(15), label: "15 months", name: "Varicella-1", uip: 0 },
+  { id: "pcvb", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: M_(15), label: "15 months", name: "PCV booster", uip: 1, uipAs: "at 9 m in UIP" },
+  { id: "dtpb1", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: M_(16), end: M_(18), label: "16–18 months", name: "DTwP/DTaP-B1 + Hib-B1 + IPV-B1", uip: 1, uipAs: "DPT booster-1 at 16–24 m in UIP" },
+  { id: "hepa2", at: M_(18), end: M_(19), label: "18–19 months", name: "Hep A-2", note: "Inactivated vaccine only; mark not required if live vaccine used", after: ["hepa1", 180], uip: 0, skippable: 1 },
+  { id: "var2", at: M_(18), end: M_(19), label: "18–19 months", name: "Varicella-2", note: "3–6 months after dose 1", after: ["var1", 90], uip: 0 },
+  { id: "flu_y2", at: Y_(2), end: Y_(3) - 1, label: "2 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "flu_y3", at: Y_(3), end: Y_(4) - 1, label: "3 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "flu_y4", at: Y_(4), end: Y_(5) - 1, label: "4 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "flu_y5", at: Y_(5), end: Y_(6) - 1, label: "5 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "dtpb2", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: Y_(4), end: Y_(6), label: "4–6 years", name: "DTwP/DTaP-B2 + IPV-B2", uip: 1, uipAs: "DPT-B2 at 5–6 y in UIP" },
+  { id: "mmr3", at: Y_(4), end: Y_(6), label: "4–6 years", name: "MMR-3", uip: 0 },
+  { id: "hpv1", at: Y_(9), end: Y_(14), label: "9–14 years", name: "HPV-1", note: "Boys and girls; 2 doses if started before 15 y", uip: 0 },
+  { id: "hpv2", at: Y_(9.5), end: Y_(15), label: "6 months after HPV-1", name: "HPV-2", after: ["hpv1", 180], uip: 0 },
+  { id: "tdap10", at: Y_(10), end: Y_(12), label: "10 years", name: "Tdap", uip: 1, uipAs: "Td at 10 y in UIP" },
+  { id: "td16", at: Y_(16), end: Y_(18), label: "16–18 years", name: "Td", uip: 1, uipAs: "Td at 16 y in UIP" }
+];
+// Government programme (UIP) doses that have no matching IAP row. Shown for
+// children on the government schedule; JE also for IAP children in endemic districts.
+const UIP_EXTRAS = [
+  { id: "u_opv1", at: 42, label: "6 weeks", name: "OPV-1" },
+  { id: "u_fipv1", at: 42, label: "6 weeks", name: "fIPV-1 (fractional IPV)" },
+  { id: "u_opv2", at: 70, label: "10 weeks", name: "OPV-2" },
+  { id: "u_opv3", at: 98, label: "14 weeks", name: "OPV-3" },
+  { id: "u_fipv2", at: 98, label: "14 weeks", name: "fIPV-2" },
+  { id: "u_fipv3", at: M_(9), end: M_(12), label: "9–12 months", name: "fIPV-3" },
+  { id: "u_je1", at: M_(9), end: M_(12), label: "9–12 months", name: "JE-1", je: 1, note: "JE-endemic districts" },
+  { id: "u_vita1", at: M_(9), end: M_(12), label: "9–12 months", name: "Vitamin A-1 (1 lakh IU)", supp: 1, expires: 1 },
+  { id: "u_je2", at: M_(16), end: M_(24), label: "16–24 months", name: "JE-2", je: 1, note: "JE-endemic districts" },
+  { id: "u_opvb", at: M_(16), end: M_(24), label: "16–24 months", name: "OPV booster" },
+  ...[18, 24, 30, 36, 42, 48, 54, 60].map((m, i) => ({ id: `u_vita${i + 2}`, at: M_(m), end: M_(m) + 180, label: `${m} months`, name: `Vitamin A-${i + 2} (2 lakh IU)`, supp: 1, expires: 1 }))
+].map(v => ({ ...v, uip: 1, extra: 1 }));
+const byAge = (a, b) => a.at - b.at;
+// Doses the child is expected to get (drives due / overdue)
+const scheduleFor = child => child.schedule === "UIP"
+  ? [...IAP_SCHEDULE.filter(v => v.uip), ...UIP_EXTRAS.filter(v => !v.je || child.jeEndemic)].sort(byAge)
+  : [...IAP_SCHEDULE, ...UIP_EXTRAS.filter(v => v.je && child.jeEndemic)].sort(byAge);
+// Rows shown on the vaccine card: always the full IAP schedule
+const displaySchedule = child => child.schedule === "UIP"
+  ? [...IAP_SCHEDULE, ...UIP_EXTRAS.filter(v => !v.je || child.jeEndemic)].sort(byAge)
+  : scheduleFor(child);
+const ANY_DOSE = Object.fromEntries([...UIP_EXTRAS, ...IAP_SCHEDULE].map(v => [v.id, v]));
+
+function doseInfo(child, v) {
+  const rec = child.doses[v.id];
+  const age = ageDays(child.dob);
+  let start = v.at, end = v.end ?? v.at + 28, waiting = null;
+  if (v.after) {
+    const dep = child.doses[v.after[0]];
+    if (dep?.skip) return { key: "notreq", text: "Not required", start, end };
+    if (!dep?.date) waiting = v.after[0];
+    else { const s2 = daysBetween(child.dob, dep.date) + v.after[1]; if (s2 > start) { end += s2 - start; start = s2; } }
+  }
+  const due = addDays(child.dob, start), until = addDays(child.dob, end);
+  const base = { start, end, due, until };
+  if (rec?.date) return { ...base, key: "given", text: "Given " + fmtDate(rec.date) };
+  if (rec?.skip) return { ...base, key: "notreq", text: "Not required" + (rec.reason ? ` (${rec.reason})` : "") };
+  if (waiting) return { ...base, key: "waiting", text: `After ${ANY_DOSE[waiting]?.name || waiting}` };
+  if (age < start) return { ...base, key: "upcoming", text: "Upcoming" };
+  if (age <= end) return { ...base, key: "due", text: "Due now" };
+  if (v.expires) return { ...base, key: "missed", text: "Window passed" };
+  if (v.stop && age > v.stop) return { ...base, key: "missed", text: v.stopText || "Age passed: follow catch-up plan" };
+  return { ...base, key: "overdue", text: "Overdue" };
+}
+
+/* =====================================================================
+   4. GROWTH REFERENCES
+   WHO Child Growth Standards 0–5 y (LMS, monthly) and IAP 2015 charts
+   for 5–18 y (Khadilkar et al., Indian Pediatr 2015;52:47-55, centiles).
+   ===================================================================== */
+const GD = /*GROWTH_DATA*/null;
+const lmsAt = (tbl, sex, m) => { if (m < 0 || m > 60) return null; const t = GD.who[tbl][sex], i = Math.floor(m), f = m - i, a = t[i], b = t[Math.min(i + 1, 60)]; return a.map((x, k) => x + (b[k] - x) * f); };
+const lmsVal = ([L, M, S], z) => L === 0 ? M * Math.exp(S * z) : M * Math.pow(1 + L * S * z, 1 / L);
+function lmsZ(x, lms, restricted) {
+  const [L, M, S] = lms;
+  let z = L === 0 ? Math.log(x / M) / S : (Math.pow(x / M, L) - 1) / (L * S);
+  if (restricted && Math.abs(z) > 3) {
+    const sd = k => lmsVal(lms, k);
+    if (z > 3) z = 3 + (x - sd(3)) / (sd(3) - sd(2));
+    else z = -3 + (x - sd(-3)) / (sd(-2) - sd(-3));
+  }
+  return z;
+}
+const Z_HW = [-1.8808, -1.2816, -0.6745, 0, 0.6745, 1.2816, 1.8808];
+// IAP BMI columns: 3rd, 5th, 10th, 25th, 50th, then adult-equivalent 23 and 27
+// (71st & 90th centile in boys, 75th & 95th in girls)
+const Z_BMI = { 1: [-1.8808, -1.6449, -1.2816, -0.6745, 0, 0.5534, 1.2816], 2: [-1.8808, -1.6449, -1.2816, -0.6745, 0, 0.6745, 1.6449] };
+function iapRow(ind, sex, y) { if (y < 5 || y > 18) return null; const rows = GD.iap[ind][sex], p = (y - 5) / 0.5, i = Math.floor(p), f = p - i, a = rows[i], b = rows[Math.min(i + 1, rows.length - 1)]; return a.slice(1).map((x, k) => x + (b[k + 1] - x) * f); }
+function iapZ(ind, sex, y, x) {
+  const v = iapRow(ind, sex, y); if (!v) return null;
+  const zs = ind === "bmi" ? Z_BMI[sex] : Z_HW;
+  let i = 0; while (i < v.length - 2 && x > v[i + 1]) i++;
+  return zs[i] + (x - v[i]) * (zs[i + 1] - zs[i]) / (v[i + 1] - v[i]);
+}
+function normCdf(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+const fmtZ = z => z == null || !isFinite(z) ? "—" : (z >= 0 ? "+" : "−") + Math.abs(z).toFixed(1);
+const fmtC = z => { if (z == null || !isFinite(z)) return "—"; const c = normCdf(z) * 100; return c < 0.1 ? "<0.1" : c > 99.9 ? ">99.9" : c < 1 || c > 99 ? c.toFixed(1) : String(Math.round(c)); };
+const sexN = child => child.sex === "F" ? 2 : child.sex === "M" ? 1 : 0;
+
+function assess(child, g) {
+  const sex = sexN(child);
+  const chronoM = ageDays(child.dob, g.date) / MO;
+  const ageM = devAgeMonths(child, g.date);
+  const bmi = g.wt && g.ht ? g.wt / Math.pow(g.ht / 100, 2) : null;
+  const out = { ageM, chronoM, bmi, flags: [], ref: "" };
+  if (!sex) { out.ref = "Set sex to calculate"; return out; }
+  if (ageM < 0) { out.ref = "Before term age: use Fenton / INTERGROWTH charts"; return out; }
+  if (ageM <= 60) {
+    out.ref = "WHO";
+    if (g.wt) out.wz = lmsZ(g.wt, lmsAt("wfa", sex, ageM), true);
+    if (g.ht) out.hz = lmsZ(g.ht, lmsAt("lhfa", sex, ageM), false);
+    if (bmi) out.bz = lmsZ(bmi, lmsAt("bfa", sex, ageM), true);
+    if (g.hc) out.hcz = lmsZ(g.hc, lmsAt("hcfa", sex, ageM), false);
+    if (out.hz < -3) out.flags.push("Severe stunting (L/H < −3 SD)"); else if (out.hz < -2) out.flags.push("Stunting (L/H < −2 SD)");
+    if (out.wz < -3) out.flags.push("Severely underweight (< −3 SD)"); else if (out.wz < -2) out.flags.push("Underweight (< −2 SD)");
+    if (out.bz < -3) out.flags.push("Severe wasting (BMI < −3 SD)"); else if (out.bz < -2) out.flags.push("Wasting (BMI < −2 SD)");
+    if (out.bz > 3) out.flags.push("Obese (BMI > +3 SD)"); else if (out.bz > 2) out.flags.push("Overweight (BMI > +2 SD)");
+    if (out.hcz < -2) out.flags.push("Head circumference < −2 SD"); else if (out.hcz > 2) out.flags.push("Head circumference > +2 SD");
+  } else if (ageM <= 216) {
+    out.ref = "IAP 2015";
+    const y = Math.max(5, ageM / 12);
+    if (g.wt) out.wz = iapZ("weight", sex, y, g.wt);
+    if (g.ht) out.hz = iapZ("height", sex, y, g.ht);
+    if (bmi) {
+      out.bz = iapZ("bmi", sex, y, bmi);
+      const row = iapRow("bmi", sex, y);
+      if (bmi >= row[6]) out.flags.push("Obese (≥ 27 adult-equivalent)");
+      else if (bmi >= row[5]) out.flags.push("Overweight (≥ 23 adult-equivalent)");
+      else if (bmi < row[0]) out.flags.push("BMI < 3rd centile");
+    }
+    if (out.hz < -1.8808) out.flags.push("Height < 3rd centile");
+    if (out.wz < -1.8808) out.flags.push("Weight < 3rd centile");
+  } else out.ref = "Over 18 years";
+  return out;
+}
+function midParental(child) {
+  const f = Number(child.fatherHt), m = Number(child.motherHt);
+  if (!(f > 100 && m > 100) || !sexN(child)) return null;
+  const t = (f + m + (child.sex === "M" ? 13 : -13)) / 2;
+  return { t, lo: t - 8.5, hi: t + 8.5 };
+}
+
+/* =====================================================================
+   5. DEVELOPMENT — six domains, milestone ages and red-flag limits
+   med = age (months) by which about half to three-quarters of children
+   achieve it; lim = age by which nearly all do (not yet after this = red flag).
+   Compiled from: Ghai Essential Pediatrics (10th ed., Development chapter);
+   Nelson Textbook of Pediatrics (22nd ed., Developmental surveillance);
+   Mary Sheridan's "From Birth to Five Years" (5th ed.); Illingworth,
+   "The Development of the Infant and Young Child"; CDC "Learn the Signs.
+   Act Early." (2022); AAP developmental surveillance guidance.
+   ===================================================================== */
+const DOMAINS = [
+  { k: "GM", name: "Gross motor", short: "Gross motor", color: "#3E8E41" },
+  { k: "FM", name: "Fine motor & vision", short: "Fine motor", color: "#2A7AA0" },
+  { k: "RL", name: "Understanding (receptive language)", short: "Understanding", color: "#7B4DB5" },
+  { k: "EL", name: "Talking (expressive language)", short: "Talking", color: "#C0397B" },
+  { k: "SE", name: "Social & emotional", short: "Social", color: "#D9762B" },
+  { k: "CA", name: "Thinking & self-help (cognitive / adaptive)", short: "Thinking", color: "#8A6D1F" }
+];
+const DOM = Object.fromEntries(DOMAINS.map(d => [d.k, d]));
+const MS = [
+  ["gm1", "GM", 1, 3, "Lifts head briefly when on tummy"],
+  ["gm2", "GM", 3, 5, "Holds head steady when held upright (head control)"],
+  ["gm3", "GM", 5, 7, "Rolls over"],
+  ["gm4", "GM", 6, 8, "Sits with support"],
+  ["gm5", "GM", 8, 10, "Sits alone steadily without support"],
+  ["gm6", "GM", 9, 12, "Crawls or creeps"],
+  ["gm7", "GM", 9, 12, "Pulls to stand"],
+  ["gm8", "GM", 10, 13, "Walks holding on to furniture (cruises)"],
+  ["gm9", "GM", 12, 15, "Stands alone"],
+  ["gm10", "GM", 13, 18, "Walks alone"],
+  ["gm11", "GM", 18, 24, "Runs"],
+  ["gm12", "GM", 24, 30, "Kicks a ball"],
+  ["gm13", "GM", 24, 30, "Goes up stairs, two feet per step"],
+  ["gm14", "GM", 30, 36, "Jumps with both feet off the ground"],
+  ["gm15", "GM", 36, 48, "Pedals a tricycle"],
+  ["gm16", "GM", 36, 48, "Goes up stairs, one foot per step"],
+  ["gm17", "GM", 48, 60, "Hops on one foot"],
+  ["gm18", "GM", 60, 72, "Skips"],
+  ["fm1", "FM", 2, 3, "Follows a moving object past the midline"],
+  ["fm2", "FM", 3, 5, "Hands open; brings hands together"],
+  ["fm3", "FM", 4, 6, "Reaches for and grasps a toy"],
+  ["fm4", "FM", 6, 8, "Passes a toy from one hand to the other"],
+  ["fm5", "FM", 9, 11, "Picks up small things with thumb and finger (immature pincer)"],
+  ["fm6", "FM", 12, 15, "Neat pincer grasp; releases objects on request"],
+  ["fm7", "FM", 15, 24, "Scribbles with a crayon"],
+  ["fm8", "FM", 15, 21, "Builds a tower of 2 blocks"],
+  ["fm9", "FM", 24, 30, "Builds a tower of 6 blocks"],
+  ["fm10", "FM", 24, 30, "Copies a vertical line"],
+  ["fm11", "FM", 36, 42, "Copies a circle"],
+  ["fm12", "FM", 48, 54, "Copies a cross (+)"],
+  ["fm13", "FM", 54, 60, "Copies a square"],
+  ["fm14", "FM", 60, 66, "Copies a triangle"],
+  ["fm15", "FM", 60, 72, "Writes own name"],
+  ["rl1", "RL", 1, 3, "Startles or quietens to sounds"],
+  ["rl2", "RL", 4, 6, "Turns head towards a voice"],
+  ["rl3", "RL", 9, 12, "Responds to own name"],
+  ["rl4", "RL", 9, 12, "Understands “no”"],
+  ["rl5", "RL", 12, 15, "Follows a simple request with a gesture (“give me”)"],
+  ["rl6", "RL", 15, 18, "Follows a one-step command without a gesture"],
+  ["rl7", "RL", 18, 24, "Points to 2 or more body parts when asked"],
+  ["rl8", "RL", 18, 24, "Points to pictures in a book when named"],
+  ["rl9", "RL", 24, 30, "Follows two-step commands"],
+  ["rl10", "RL", 30, 36, "Understands in / on / under"],
+  ["rl11", "RL", 36, 42, "Answers simple “what” and “where” questions"],
+  ["rl12", "RL", 48, 54, "Answers “why” questions; understands same and different"],
+  ["rl13", "RL", 48, 60, "Follows three-step commands"],
+  ["el1", "EL", 2, 4, "Coos (vowel sounds)"],
+  ["el2", "EL", 6, 8, "Babbles single syllables (ba, da)"],
+  ["el3", "EL", 9, 12, "Babbles “mama / dada” (not yet meaningful)"],
+  ["el4", "EL", 12, 16, "Says 1–2 meaningful words"],
+  ["el5", "EL", 18, 21, "Says 8–10 words"],
+  ["el6", "EL", 24, 27, "Joins two words (“more milk”)"],
+  ["el7", "EL", 24, 30, "Uses about 50 words; half of speech understood by strangers"],
+  ["el8", "EL", 30, 36, "Says 3-word sentences; says own name"],
+  ["el9", "EL", 36, 42, "Asks “what / where / why” questions"],
+  ["el10", "EL", 36, 48, "Speech mostly understood by strangers"],
+  ["el11", "EL", 48, 54, "Tells a simple story in sentences of 4+ words"],
+  ["el12", "EL", 60, 72, "Speaks fluently; describes past events"],
+  ["se1", "SE", 2, 3, "Social smile"],
+  ["se2", "SE", 3, 5, "Recognises mother"],
+  ["se3", "SE", 4, 6, "Laughs aloud"],
+  ["se4", "SE", 8, 12, "Shows stranger anxiety"],
+  ["se5", "SE", 10, 12, "Waves bye-bye"],
+  ["se6", "SE", 10, 13, "Plays pat-a-cake / peek-a-boo"],
+  ["se7", "SE", 14, 18, "Points to show you something interesting (joint attention)"],
+  ["se8", "SE", 18, 24, "Pretend play (feeds a doll, talks on a toy phone)"],
+  ["se9", "SE", 24, 30, "Plays alongside other children"],
+  ["se10", "SE", 36, 42, "Takes turns and shares"],
+  ["se11", "SE", 48, 54, "Plays cooperatively; has a friend"],
+  ["se12", "SE", 60, 66, "Follows rules in group games"],
+  ["ca1", "CA", 8, 10, "Looks for a dropped toy"],
+  ["ca2", "CA", 9, 12, "Finds a toy hidden under a cloth (object permanence)"],
+  ["ca3", "CA", 12, 18, "Drinks from a cup"],
+  ["ca4", "CA", 15, 20, "Feeds self with a spoon (some spilling)"],
+  ["ca5", "CA", 18, 24, "Copies household tasks"],
+  ["ca6", "CA", 24, 36, "Tells you when wet or needs the toilet"],
+  ["ca7", "CA", 36, 42, "Knows own full name, age and whether boy or girl"],
+  ["ca8", "CA", 42, 54, "Names 3 or more colours"],
+  ["ca9", "CA", 48, 54, "Counts 4–5 objects correctly"],
+  ["ca10", "CA", 48, 60, "Dresses and undresses with little help"],
+  ["ca11", "CA", 60, 72, "Counts 10 or more objects; knows home address or area"]
+].map(([id, d, med, lim, t]) => ({ id, d, med, lim, t }));
+const MS_BY = Object.fromEntries(MS.map(m => [m.id, m]));
+const MAX_MS_AGE = 72;
+
+// Developmental age in one domain on a date: age of the most advanced milestone
+// achieved; if every milestone typical for the child's age is achieved, at least
+// the child's age. null when no milestone in the domain is expected yet.
+function daAt(child, dom, date, ageM) {
+  const items = MS.filter(m => m.d === dom);
+  if (!items.some(m => m.med <= ageM)) return null;
+  let hi = 0, allBelow = true;
+  items.forEach(m => { const r = child.ms[m.id], ok = r?.date && r.date <= date; if (ok && m.med > hi) hi = m.med; if (!ok && m.med <= ageM) allBelow = false; });
+  return allBelow ? Math.max(hi, Math.round(ageM * 2) / 2) : hi;
+}
+function makeSnapshot(child, date, extra = {}) {
+  const ageM = Math.max(0, devAgeMonths(child, date)), da = {};
+  DOMAINS.forEach(d => { da[d.k] = daAt(child, d.k, date, ageM); });
+  return { id: uid(), date, ageM, da, ...extra };
+}
+function devStatus(child) {
+  const age = devAgeMonths(child);
+  const checks = [...(child.devChecks || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const latest = checks[checks.length - 1] || null;
+  const assessed = checks.length > 0 || Object.keys(child.ms).length > 0;
+  const flags = [];
+  if (assessed && age <= MAX_MS_AGE + 12) MS.forEach(m => { if (!child.ms[m.id]?.date && age > m.lim) flags.push(m); });
+  const other = [];
+  if (latest?.regression) other.push("Loss of skills (regression) reported");
+  if (latest?.mchat != null && latest.mchat >= 3) other.push(`M-CHAT-R score ${latest.mchat}`);
+  const inRange = age >= 1 && age <= MAX_MS_AGE;
+  const gap = latest ? daysBetween(latest.date, todayISO()) : Infinity;
+  const due = inRange && gap > (age < 24 ? 90 : 180);
+  return { age, latest, checks, flags, other, due, inRange, any: flags.length + other.length > 0 };
+}
+const dq = (da, age) => da != null && age > 0.5 ? Math.round(da / age * 100) : null;
+
+// Bar profile: developmental age per domain against corrected age
+function devProfileSVG(child, snap) {
+  const W = 760, rowH = 34, ml = 170, mr = 70, H = DOMAINS.length * rowH + 46;
+  const age = snap ? snap.ageM : Math.max(0, devAgeMonths(child));
+  const maxX = Math.max(12, Math.ceil(Math.max(age, ...DOMAINS.map(d => snap?.da[d.k] || 0)) / 6) * 6 + 6);
+  const X = v => ml + v / maxX * (W - ml - mr);
+  let g = "";
+  for (let x = 0; x <= maxX; x += maxX > 48 ? 12 : 6) g += `<line x1="${X(x)}" x2="${X(x)}" y1="20" y2="${H - 24}" stroke="#E6E9E0"/><text x="${X(x)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#556">${x}m</text>`;
+  const bars = DOMAINS.map((d, i) => {
+    const y = 24 + i * rowH, raw = snap?.da[d.k], v = raw || 0, q = dq(raw, age);
+    return `<text x="${ml - 8}" y="${y + 17}" text-anchor="end" font-size="12" fill="#223">${d.short}</text>
+      <rect x="${ml}" y="${y + 4}" width="${Math.max(0, X(v) - ml)}" height="20" rx="4" fill="${d.color}"><title>${d.name}: developmental age ${v} m</title></rect>
+      <text x="${X(v) + 6}" y="${y + 18}" font-size="12" fill="#223" font-weight="700">${raw == null ? "not yet measurable" : `${v} m${q != null ? ` · DQ ${q}` : ""}`}</text>`;
+  }).join("");
+  const ax = X(age), a70 = X(age * 0.7);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Developmental profile"><rect width="${W}" height="${H}" fill="#fff"/>${g}
+    <rect x="${a70}" y="20" width="${ax - a70}" height="${H - 44}" fill="#F4C430" opacity=".16"/>
+    <line x1="${ax}" x2="${ax}" y1="16" y2="${H - 24}" stroke="#1F2617" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="${ax}" y="13" font-size="11" text-anchor="middle" fill="#1F2617" font-weight="700">age ${age.toFixed(1)} m</text>
+    <line x1="${a70}" x2="${a70}" y1="20" y2="${H - 24}" stroke="#D9653B" stroke-width="1.5" stroke-dasharray="2 3"/>${bars}</svg>`;
+}
+// Progress over time: developmental age vs age, one line per domain
+function devProgressSVG(child) {
+  const checks = [...child.devChecks].sort((a, b) => a.date.localeCompare(b.date));
+  if (!checks.length) return "";
+  const W = 760, H = 380, ml = 48, mr = 130, mt = 16, mb = 36, pw = W - ml - mr, ph = H - mt - mb;
+  const maxA = Math.max(12, Math.ceil(Math.max(...checks.map(c => c.ageM), ...checks.flatMap(c => Object.values(c.da).filter(v => v != null))) / 6) * 6);
+  const X = v => ml + v / maxA * pw, Y = v => mt + ph - v / maxA * ph;
+  let g = "";
+  const step = maxA > 48 ? 12 : 6;
+  for (let v = 0; v <= maxA; v += step) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${mt + ph}" stroke="#E6E9E0"/><text x="${X(v)}" y="${mt + ph + 15}" font-size="11" text-anchor="middle" fill="#556">${v}</text><line x1="${ml}" x2="${ml + pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E6E9E0"/><text x="${ml - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#556">${v}</text>`;
+  const ref = `<polygon points="${X(0)},${Y(0)} ${X(maxA)},${Y(maxA)} ${X(maxA)},${Y(maxA * 0.7)}" fill="#F4C430" opacity=".14"/>
+    <line x1="${X(0)}" y1="${Y(0)}" x2="${X(maxA)}" y2="${Y(maxA)}" stroke="#1F2617" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <line x1="${X(0)}" y1="${Y(0)}" x2="${X(maxA)}" y2="${Y(maxA * 0.7)}" stroke="#D9653B" stroke-width="1.4" stroke-dasharray="2 3"/>
+    <text x="${X(maxA) + 4}" y="${Y(maxA) + 4}" font-size="11" fill="#1F2617">expected</text><text x="${X(maxA) + 4}" y="${Y(maxA * 0.7) + 4}" font-size="11" fill="#D9653B">DQ 70</text>`;
+  const lines = DOMAINS.map((d, i) => {
+    const pts = checks.filter(c => c.da[d.k] != null).map(c => [X(c.ageM), Y(c.da[d.k]), c]);
+    const path = pts.map((p, j) => `${j ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+    return `<path d="${path}" fill="none" stroke="${d.color}" stroke-width="2.2"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${d.color}"><title>${d.short}: ${p[2].da[d.k]} m at age ${p[2].ageM.toFixed(1)} m (${fmtDate(p[2].date)})</title></circle>`).join("")}`;
+  }).join("");
+  const ly = mt + ph - DOMAINS.length * 18;
+  const legend = DOMAINS.map((d, i) => `<rect x="${ml + pw + 14}" y="${ly + i * 18}" width="12" height="4" fill="${d.color}"/><text x="${ml + pw + 30}" y="${ly + 6 + i * 18}" font-size="11" fill="#223">${d.short}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Developmental progress over time"><rect width="${W}" height="${H}" fill="#fff"/>${g}${ref}${lines}${legend}
+    <text x="${ml + pw / 2}" y="${H - 4}" font-size="11" text-anchor="middle" fill="#556">Age${correctionDays(child) ? " (corrected under 2 y)" : ""} in months</text>
+    <text x="12" y="${mt + ph / 2}" font-size="11" fill="#556" transform="rotate(-90 12 ${mt + ph / 2})" text-anchor="middle">Developmental age (months)</text></svg>`;
+}
+
+/* =====================================================================
+   6. DATA MODEL, SAMPLE DATA & MIGRATION
+   ===================================================================== */
+const DEFAULT_SETTINGS = { clinicName: "", doctorName: "", degrees: "", regNo: "", clinicPhone: "", clinicEmail: "", address: "", logo: "", autoLockMin: 5, jeDefault: false };
+const logoImg = (h = 40) => { const l = safeImg(state?.settings?.logo); return l ? `<img src="${l}" alt="Clinic logo" style="height:${h}px; width:auto; max-width:${h * 3}px; border-radius:6px; background:#fff; object-fit:contain;" />` : ""; };
+function letterhead(dark) {
+  const s = state.settings, ink = dark ? "#1F2617" : "var(--gold)";
+  return `<div style="display:flex; gap:14px; align-items:center;">${logoImg(56)}<div><div style="font-size:20px; font-weight:800; color:${ink}; line-height:1.15;">${esc(s.clinicName || "Clinic name")}</div>
+    <div style="font-weight:700;">${esc(s.doctorName || "Doctor name")}${s.degrees ? ", " + esc(s.degrees) : ""}</div>
+    <div class="small">${[s.regNo && "Reg. No. " + esc(s.regNo), s.clinicPhone && "Ph: " + esc(s.clinicPhone), s.clinicEmail && esc(s.clinicEmail)].filter(Boolean).join(" · ")}</div>
+    ${s.address ? `<div class="small" style="white-space:pre-line;">${esc(s.address)}</div>` : ""}</div></div>`;
+}
+function normalizeChild(c) {
+  const n = {
+    id: uid(), name: "", sex: "", dob: todayISO(), gaWeeks: 40, birthWt: "", parentName: "", relation: "Mother", phone: "", email: "",
+    fatherHt: "", motherHt: "", schedule: "IAP", jeEndemic: false, optedOut: false, optOutReason: "",
+    consent: {}, doses: {}, otherDoses: [], growth: [], ms: {}, msNo: {}, devChecks: [], legacyMilestones: null, psych: [], visits: [], photos: {}, messages: [], history: [],
+    createdAt: todayISO(), ...c
+  };
+  if (!/^[A-Za-z0-9_-]+$/.test(n.id)) n.id = uid();
+  if (n.schedule !== "UIP") n.schedule = "IAP";
+  return n;
+}
+function newState(withSamples, s = {}) {
+  return { v: 2, settings: { ...DEFAULT_SETTINGS, ...s }, children: withSamples ? sampleChildren() : [], audit: [], lastBackup: null };
+}
+function sampleDev(c, checkMonths, notYet = []) {
+  const corr = correctionDays(c);
+  checkMonths.forEach(cm => {
+    const date = addDays(c.dob, Math.round(cm * MO) + (cm < 24 ? corr : 0));
+    if (date > todayISO()) return;
+    MS.forEach(m => { if (m.med <= cm && !c.ms[m.id] && !notYet.includes(m.id)) c.ms[m.id] = { date, by: "clinic" }; });
+    c.devChecks.push(makeSnapshot(c, date, { by: "clinic", notes: "" }));
+  });
+  const last = c.devChecks[c.devChecks.length - 1];
+  notYet.forEach(id => { c.msNo[id] = last?.date || todayISO(); });
+  return c;
+}
+function sampleChildren() {
+  const ago = daysAgoISO, D = (list, date) => Object.fromEntries(list.map(id => [id, { date }]));
+  const aDob = ago(275), dDob = ago(1840), kDob = ago(4760), iDob = ago(130);
+  return [
+    sampleDev(normalizeChild({ id: "s_aarav", sample: true, name: "Aarav Sharma", sex: "M", dob: aDob, gaWeeks: 39, birthWt: 3.1, parentName: "Sneha Sharma", relation: "Mother", phone: "919820111111", email: "sneha@example.com", fatherHt: 175, motherHt: 160, schedule: "IAP",
+      consent: { date: aDob, schedule: "IAP", dataConsent: true },
+      doses: { ...D(["bcg", "opv0", "hepb1"], aDob), ...D(["dtp1", "rota1", "pcv1"], ago(233)), ...D(["dtp2", "rota2", "pcv2"], ago(205)), ...D(["dtp3", "pcv3"], ago(177)), ...D(["flu1", "tcv"], ago(95)), ...D(["flu2"], ago(66)) },
+      growth: [{ date: aDob, wt: 3.1, ht: 50, hc: 34.5 }, { date: ago(183), wt: 5.9, ht: 60, hc: 40.2 }, { date: ago(92), wt: 7.6, ht: 67, hc: 43.1 }, { date: ago(2), wt: 8.7, ht: 71.5, hc: 44.8 }],
+      visits: [{ id: uid(), date: ago(2), reason: "9-month well-baby visit", notes: "Thriving. Not babbling double syllables yet per parent.", advice: "Talk, read and sing daily. Review speech at next visit.", next: addDays(todayISO(), 5) }],
+      messages: [{ date: ago(2), text: "Please keep talking and reading to Aarav every day. See you next week.", ch: "note" }] }), [2, 4, 6, 9], ["el3"]),
+    sampleDev(normalizeChild({ id: "s_diya", sample: true, name: "Diya Patel", sex: "F", dob: dDob, gaWeeks: 38, birthWt: 3.0, parentName: "Rohan Patel", relation: "Father", phone: "919820222222", fatherHt: 170, motherHt: 155, schedule: "UIP",
+      consent: { date: dDob, schedule: "UIP", dataConsent: true },
+      doses: { ...D(["bcg", "opv0", "hepb1"], dDob), ...D(["u_opv1", "dtp1", "u_fipv1", "rota1", "pcv1"], addDays(dDob, 43)), ...D(["u_opv2", "dtp2", "rota2"], addDays(dDob, 72)), ...D(["u_opv3", "dtp3", "u_fipv2", "rota3", "pcv3"], addDays(dDob, 100)),
+        ...D(["mmr1", "pcvb", "u_fipv3", "u_vita1"], addDays(dDob, 280)), ...D(["mmr2", "dtpb1", "u_opvb", "u_vita2"], addDays(dDob, 520)), ...Object.fromEntries([3, 4, 5, 6, 7, 8, 9].map(i => [`u_vita${i}`, { date: addDays(dDob, M_(24 + (i - 3) * 6) + 5) }])), dtpb2: { date: ago(12) } },
+      growth: [{ date: dDob, wt: 3.0, ht: 49.5, hc: 34 }, { date: addDays(dDob, 366), wt: 9.2, ht: 75, hc: 45.5 }, { date: addDays(dDob, 1096), wt: 14.1, ht: 95, hc: 49 }, { date: ago(12), wt: 18.0, ht: 109.5, hc: 50.5 }],
+      psych: [{ id: uid(), date: ago(400), test: "BKT", score: 106, assessor: "", note: "Age-appropriate verbal reasoning" }],
+      messages: [{ date: ago(12), text: "Diya's 5-year check-up went well. School readiness looks great!", ch: "note" }] }), [6, 12, 18, 24, 36, 48, 60]),
+    normalizeChild({ id: "s_kabir", sample: true, name: "Kabir Nair", sex: "M", dob: kDob, gaWeeks: 40, birthWt: 3.3, parentName: "Meera Nair", relation: "Mother", phone: "919820333333", fatherHt: 172, motherHt: 158, schedule: "IAP",
+      consent: { date: ago(1200), schedule: "IAP", dataConsent: true },
+      doses: { ...D(["bcg", "opv0", "hepb1"], kDob), ...D(["dtp1"], addDays(kDob, 43)), ...D(["dtp2"], addDays(kDob, 71)), ...D(["dtp3"], addDays(kDob, 99)), ...D(["mmr1"], addDays(kDob, 275)), ...D(["mmr2", "var1"], addDays(kDob, 460)), ...D(["dtpb1"], addDays(kDob, 500)), ...D(["dtpb2", "mmr3"], addDays(kDob, 1700)), ...D(["tdap10"], addDays(kDob, Y_(10) + 20)) },
+      otherDoses: [{ id: uid(), name: "Typhoid polysaccharide (old schedule)", date: addDays(kDob, 800), brand: "", batch: "" }],
+      growth: [{ date: addDays(kDob, Y_(5)), wt: 18.5, ht: 109, hc: 50.8 }, { date: addDays(kDob, Y_(10)), wt: 32, ht: 138 }, { date: ago(20), wt: 45.5, ht: 157 }],
+      psych: [{ id: uid(), date: addDays(kDob, Y_(9)), test: "MISIC", score: 114, assessor: "", note: "Consistent academic focus" }, { id: uid(), date: addDays(kDob, Y_(12)), test: "Raven's SPM", score: 116, assessor: "", note: "" }] }),
+    sampleDev(normalizeChild({ id: "s_ira", sample: true, name: "Ira Deshpande", sex: "F", dob: iDob, gaWeeks: 32, birthWt: 1.6, parentName: "Kavya Deshpande", relation: "Mother", phone: "919820444444", fatherHt: 168, motherHt: 157, schedule: "IAP",
+      consent: { date: iDob, schedule: "IAP", dataConsent: true },
+      doses: { ...D(["bcg", "opv0", "hepb1"], addDays(iDob, 1)), ...D(["dtp1", "rota1", "pcv1"], addDays(iDob, 43)), ...D(["dtp2", "rota2", "pcv2"], addDays(iDob, 72)), ...D(["dtp3", "pcv3"], addDays(iDob, 100)), rota3: { skip: true, reason: "RV1 used" } },
+      growth: [{ date: iDob, wt: 1.6, ht: 41, hc: 29.5 }, { date: addDays(iDob, 60), wt: 3.0, ht: 48.5, hc: 34 }, { date: ago(5), wt: 4.8, ht: 56.5, hc: 38.2 }] }), [2])
+  ];
+}
+// Old v1 records (plain text in localStorage) → v2
+function migrateV1(old) {
+  const govtMap = { tdap16: "td16" };
+  return (old.children || []).map(o => {
+    const uip = o.scheduleChoice === "GOVT_ONLY", doses = {}, other = [];
+    Object.entries(o.givenVaccines || {}).forEach(([id, date]) => {
+      if (!isISO(date)) return;
+      let nid = id;
+      if (uip && govtMap[id]) nid = govtMap[id];
+      else if (!uip) nid = { tcv1: "tcv", tdap16: "td16" }[id] || id;
+      if (id === "tcvb") { other.push({ id: uid(), name: "TCV booster", date }); return; }
+      if (!uip && id === "dtpb2") doses.mmr3 = { date };
+      if (ANY_DOSE[nid]) doses[nid] = { date }; else other.push({ id: uid(), name: id, date });
+    });
+    const dob = isISO(o.dob) ? o.dob : todayISO();
+    return normalizeChild({
+      name: o.name, dob, parentName: o.parentName, phone: o.phone, email: o.email, schedule: uip ? "UIP" : "IAP", optedOut: !!o.optedOut, optOutReason: o.optOutReason || "",
+      consent: { date: o.consentSignedAt || "", schedule: uip ? "UIP" : "IAP", signature: safeImg(o.signatureDataUrl), file: o.consentFileDataUrl || "" },
+      doses, otherDoses: other,
+      growth: (o.growthLogs || []).map(g => ({ date: addDays(dob, (Number(g.ageMonths) || 0) * MO), wt: g.weightKg || null, ht: g.heightCm || null, hc: g.headCm || null })),
+      legacyMilestones: o.milestoneEntries || null,
+      psych: (o.iqLogs || []).map(q => ({ id: uid(), date: addDays(dob, (Number(q.ageYears) || 0) * YR), test: q.testName, score: q.iqScore, note: q.note || "" })),
+      photos: Object.fromEntries(Object.entries(o.photos || {}).filter(([, v]) => safeImg(v))),
+      messages: (o.messages || []).map(m => ({ date: m.date, text: m.text, ch: "note" }))
+    });
+  });
+}
+
+function audit(a, child) { if (!state) return; state.audit.unshift({ t: new Date().toISOString(), a, c: child ? child.name : "" }); if (state.audit.length > 1000) state.audit.length = 1000; }
+const getChild = id => state?.children.find(c => c.id === id) || null;
+function save(child, action) { if (action) audit(action, child); persist(); }
+
+/* =====================================================================
+   7. LOCK SCREEN, SETUP, AUTO-LOCK
+   ===================================================================== */
+let failCount = 0, lockUntil = 0;
+let ui = { view: "home", childId: null, tab: "summary", filter: "all", search: "", chart: "wt", ref: "", parentChildId: null };
+
+async function boot() {
+  if (!cryptoOK) { $("authBox").innerHTML = `<h2>Browser not supported</h2><p>This app needs a modern browser (Chrome, Edge, Safari or Firefox) opened from a secure address (https or a file on this computer) to encrypt records.</p>`; return; }
+  let exists = false;
+  try { exists = !!(await IDB.get("vault")); } catch (e) { memoryOnly = true; }
+  exists ? renderUnlock() : renderSetup();
+}
+
+function legacyRecordCount() {
+  try { const raw = localStorage.getItem("PEDIATRIC_PROGRESS_CARD_V1"); if (!raw) return 0; return JSON.parse(raw)?.children?.length || 0; } catch (e) { return 0; }
+}
+
+function renderSetup() {
+  const legacy = legacyRecordCount();
+  $("authBox").innerHTML = `
+    <div class="lockmark" aria-hidden="true">${lockSVG()}</div>
+    <h2>Set up the clinic administrator</h2>
+    <p class="muted">Only the administrator can open patient records. Every record is encrypted on this device with this password.</p>
+    ${memoryOnly ? `<div class="banner">This browser is blocking storage here, so records will be lost when the page closes. Open the file directly in Chrome, Edge or Safari for real use.</div>` : ""}
+    <div class="fg"><label class="f" for="sClinic">Clinic name</label><input id="sClinic" autocomplete="organization" placeholder="e.g., Sushrut Children's Clinic" /></div>
+    <div class="grid2">
+      <div class="fg"><label class="f" for="sDoc">Doctor name</label><input id="sDoc" placeholder="Dr. …" /></div>
+      <div class="fg"><label class="f" for="sReg">Registration no. (optional)</label><input id="sReg" /></div>
+    </div>
+    <div class="fg"><label class="f" for="sPw">Administrator password</label><input id="sPw" type="password" autocomplete="new-password" placeholder="At least 10 characters" /></div>
+    <div class="fg"><label class="f" for="sPw2">Repeat password</label><input id="sPw2" type="password" autocomplete="new-password" /></div>
+    <div class="note">There is no password recovery. If the password is lost, the records cannot be opened by anyone, including you. Keep it somewhere safe and take regular encrypted backups.</div>
+    ${legacy ? `<label class="check fg"><input type="checkbox" id="sLegacy" checked /> <span>Import ${legacy} record(s) from the old version, then delete the old unencrypted copy from this browser.</span></label>` : ""}
+    <label class="check fg"><input type="checkbox" id="sSample" ${legacy ? "" : "checked"} /> <span>Add 4 fictional sample children to practise with (you can remove them in Settings).</span></label>
+    <div class="err" id="sErr"></div>
+    <div class="row-end"><button id="sGo">Create &amp; open</button></div>`;
+  $("sGo").onclick = doSetup;
+  $("sPw2").onkeydown = e => { if (e.key === "Enter") doSetup(); };
+  $("sClinic").focus();
+}
+async function doSetup() {
+  const pw = $("sPw").value, pw2 = $("sPw2").value, err = m => $("sErr").textContent = m;
+  if (pw.length < 10) return err("Use at least 10 characters. A short phrase is easiest to remember.");
+  if (pw !== pw2) return err("The two passwords don't match.");
+  $("sGo").disabled = true; err("Encrypting…");
+  try {
+    state = newState($("sSample").checked, { clinicName: $("sClinic").value.trim(), doctorName: $("sDoc").value.trim(), regNo: $("sReg").value.trim() });
+    let importedLegacy = false;
+    if ($("sLegacy")?.checked) {
+      try { state.children.push(...migrateV1(JSON.parse(localStorage.getItem("PEDIATRIC_PROGRESS_CARD_V1")))); importedLegacy = true; } catch (e) {}
+    }
+    vaultSalt = crypto.getRandomValues(new Uint8Array(16));
+    vaultKey = await deriveKey(pw, vaultSalt);
+    await makeVerifier();
+    audit("Administrator set up");
+    await persistNow();
+    if (importedLegacy && !memoryOnly) { try { localStorage.removeItem("PEDIATRIC_PROGRESS_CARD_V1"); } catch (e) {} }
+    openApp();
+  } catch (e) { err("Setup failed: " + (e?.message || e)); $("sGo").disabled = false; }
+}
+
+function renderUnlock(reason) {
+  $("authBox").innerHTML = `
+    <div class="lockmark" aria-hidden="true">${lockSVG()}</div>
+    <h2>Records are locked</h2>
+    <p class="muted">${reason === "idle" ? "Locked automatically after inactivity. " : ""}Enter the administrator password to open patient records.</p>
+    <div class="fg"><label class="f" for="uPw">Administrator password</label><input id="uPw" type="password" autocomplete="current-password" /></div>
+    <div class="err" id="uErr"></div>
+    <div class="spread"><button class="ghost sm" id="uForgot">Forgot password?</button><button id="uGo">Unlock</button></div>`;
+  $("uGo").onclick = doUnlock;
+  $("uPw").onkeydown = e => { if (e.key === "Enter") doUnlock(); };
+  $("uForgot").onclick = () => openDialog({
+    title: "Forgot the password?",
+    body: `<p>The records are encrypted with the password, so they cannot be recovered without it. You can restore an encrypted backup (it needs the password that was in use when it was made), or erase this device and start again.</p>
+      <label class="f" for="eraseTxt">Type ERASE to delete every record on this device</label><input id="eraseTxt" autocomplete="off" />`,
+    ok: "Erase everything", danger: true,
+    onOk: async () => { if ($("eraseTxt").value !== "ERASE") { dlgErr("Type ERASE in capitals to confirm."); return false; } try { await IDB.del("vault"); } catch (e) {} renderSetup(); }
+  });
+  $("uPw").focus();
+}
+async function doUnlock() {
+  const err = m => $("uErr").textContent = m;
+  if (Date.now() < lockUntil) return err(`Too many attempts. Try again in ${Math.ceil((lockUntil - Date.now()) / 1000)} seconds.`);
+  const pw = $("uPw").value; if (!pw) return;
+  $("uGo").disabled = true; err("Checking…");
+  try {
+    const rec = await IDB.get("vault");
+    const key = await deriveKey(pw, rec.salt, rec.iter || ITER);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: rec.iv }, key, rec.ct);
+    state = JSON.parse(TD.decode(pt));
+    state.settings = { ...DEFAULT_SETTINGS, ...(state.settings || {}) };
+    state.children = (state.children || []).map(normalizeChild);
+    state.audit = state.audit || [];
+    vaultKey = key; vaultSalt = rec.salt; failCount = 0;
+    await makeVerifier();
+    audit("Unlocked");
+    persist();
+    openApp();
+  } catch (e) {
+    failCount++;
+    if (failCount >= 5) { lockUntil = Date.now() + 30000 * Math.pow(2, Math.min(failCount - 5, 5)); }
+    err("Incorrect password.");
+    $("uPw").value = ""; $("uPw").focus();
+  } finally { const b = $("uGo"); if (b) b.disabled = false; }
+}
+
+function openApp() {
+  $("authView").classList.add("hidden"); $("parentView").classList.add("hidden"); $("appView").classList.remove("hidden");
+  lastActive = Date.now();
+  ui = { ...ui, view: "home", childId: null, parentChildId: null };
+  setSave(memoryOnly ? "memory" : "saved");
+  renderApp();
+}
+
+async function lockApp(reason) {
+  if (!state) return;
+  audit(reason === "idle" ? "Auto-locked" : "Locked");
+  await persist();
+  await saveChain;
+  state = null; vaultKey = null; verifier = null;
+  // wipe everything readable from the page
+  ["main", "plist", "parentView", "childBox", "printArea"].forEach(id => { $(id).innerHTML = ""; });
+  $("search").value = ""; ui.search = "";
+  $("childModal").classList.remove("open"); closeDialog();
+  $("appView").classList.add("hidden"); $("parentView").classList.add("hidden"); $("authView").classList.remove("hidden");
+  renderUnlock(reason);
+}
+let lastActive = Date.now();
+["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach(ev => document.addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
+setInterval(() => { if (state && Date.now() - lastActive > (Number(state.settings.autoLockMin) || 5) * 60000) lockApp("idle"); }, 10000);
+
+const lockSVG = () => `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1A2012" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`;
+
+/* =====================================================================
+   8. APP SHELL: SIDEBAR, HOME DASHBOARD
+   ===================================================================== */
+function go(view, childId, tab) {
+  ui.view = view;
+  if (childId !== undefined) ui.childId = childId;
+  if (tab) ui.tab = tab;
+  renderApp();
+  window.scrollTo(0, 0);
+}
+window.go = go;
+function renderApp() {
+  if (!state) return;
+  const s = state.settings;
+  $("brandName").innerHTML = `<span class="row" style="gap:10px; flex-wrap:nowrap;">${logoImg(38)}<span>${esc(s.clinicName || "Pediatric Progress Card")}<small>${s.doctorName ? esc(s.doctorName) + (s.degrees ? ", " + esc(s.degrees) : "") + " · " : ""}Progress card 0–18 years</small></span></span>`;
+  renderSide();
+  if (ui.view === "child" && getChild(ui.childId)) renderChild(); else if (ui.view === "settings") renderSettings(); else { ui.view = "home"; renderHome(); }
+}
+
+function childSummary(c) {
+  if (c.optedOut) return { key: "out", label: "Opted out", cls: "b-grey", reasons: [] };
+  const reasons = [];
+  let overdue = 0, due = 0;
+  scheduleFor(c).forEach(v => { const d = doseInfo(c, v); if (d.key === "overdue") overdue++; if (d.key === "due") due++; });
+  const ds = devStatus(c), devFlag = ds.any;
+  const lastG = [...c.growth].sort((a, b) => a.date.localeCompare(b.date)).pop();
+  const gFlags = lastG ? assess(c, lastG).flags : [];
+  if (overdue) reasons.push(`${overdue} overdue`);
+  if (due) reasons.push(`${due} due now`);
+  if (devFlag) reasons.push("development to review");
+  if (gFlags.length) reasons.push(gFlags[0]);
+  if (overdue || devFlag || gFlags.length) return { key: "attn", label: "Needs attention", cls: "b-warn", reasons, overdue, due, devFlag, gFlags };
+  if (due) return { key: "due", label: "Due now", cls: "b-gold", reasons, overdue, due };
+  return { key: "ok", label: "On track", cls: "b-ok", reasons, overdue, due };
+}
+
+function renderSide() {
+  if (!state) return;
+  const filters = [["all", "All"], ["attn", "Needs attention"], ["due", "Due now"], ["out", "Opted out"]];
+  $("filterChips").innerHTML = filters.map(([k, l]) => `<button class="chip ${ui.filter === k ? "on" : ""}" onclick="setFilter('${k}')">${l}</button>`).join("");
+  const q = ui.search.trim().toLowerCase();
+  const list = state.children
+    .map(c => ({ c, s: childSummary(c) }))
+    .filter(({ c, s }) => {
+      if (q && ![c.name, c.parentName, c.phone].some(x => String(x || "").toLowerCase().includes(q))) return false;
+      if (ui.filter === "all") return !c.optedOut || q;
+      if (ui.filter === "out") return c.optedOut;
+      if (ui.filter === "due") return s.due > 0 && !c.optedOut;
+      return s.key === ui.filter;
+    })
+    .sort((a, b) => a.c.name.localeCompare(b.c.name));
+  $("plist").innerHTML = list.length ? list.map(({ c, s }) => `
+    <button class="pitem ${ui.view === "child" && ui.childId === c.id ? "on" : ""}" onclick="go('child','${c.id}','summary')">
+      <div class="spread"><span class="nm">${esc(c.name)}</span><span class="badge ${s.cls}">${s.label}</span></div>
+      <div class="small muted">${ageText(c.dob)} · ${c.sex === "F" ? "Girl" : c.sex === "M" ? "Boy" : "Sex not set"} · ${c.schedule}${c.sample ? " · sample" : ""}</div>
+    </button>`).join("") : `<div class="muted">No children match.</div>`;
+}
+window.setFilter = k => { ui.filter = k; renderSide(); };
+
+function renderHome() {
+  const active = state.children.filter(c => !c.optedOut);
+  const today = todayISO(), week = addDays(today, 7);
+  const dueSoon = [], overdue = [], follow = [], bdays = [], devRev = [];
+  active.forEach(c => {
+    scheduleFor(c).forEach(v => {
+      const d = doseInfo(c, v);
+      if (d.key === "overdue") overdue.push({ c, v, d, sort: d.until });
+      else if ((d.key === "due") || (d.key === "upcoming" && d.due <= week)) dueSoon.push({ c, v, d, sort: d.due });
+    });
+    const nextV = [...c.visits].filter(v => v.next).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (nextV && nextV.next <= week) follow.push({ c, date: nextV.next, reason: nextV.reason });
+    const b = nextBirthday(c.dob), diff = Math.round((b - today0()) / 86400000);
+    if (diff >= -1 && diff <= 15) bdays.push({ c, date: toISO(b), turning: b.getFullYear() - parseISO(c.dob).getFullYear() });
+    const ds = devStatus(c);
+    if (ds.any) devRev.push({ c, text: `${ds.flags.length + ds.other.length} red flag${ds.flags.length + ds.other.length > 1 ? "s" : ""}: ${[...ds.other, ...ds.flags.map(m => m.t)][0]}` });
+    else if (ds.due) devRev.push({ c, text: ds.latest ? "Milestone review due" : "No milestone assessment yet" });
+  });
+  const groupByChild = arr => { const m = new Map(); arr.sort((a, b) => a.sort.localeCompare(b.sort)).forEach(x => { if (!m.has(x.c.id)) m.set(x.c.id, { c: x.c, items: [] }); m.get(x.c.id).items.push(x); }); return [...m.values()]; };
+  const row = (c, right, sub) => `<div class="a" onclick="go('child','${c.id}','vaccines')"><div><div class="who gold">${esc(c.name)}</div><div class="small muted">${sub}</div></div><div class="small" style="text-align:right; white-space:nowrap;">${right}</div></div>`;
+  const dueG = groupByChild(dueSoon), odG = groupByChild(overdue);
+  const backupAge = state.lastBackup ? daysBetween(state.lastBackup.slice(0, 10), today) : null;
+
+  $("main").innerHTML = `
+    <div class="card"><div class="spread">${letterhead(false)}<div class="row"><button class="ghost sm" onclick="go('settings')">Edit clinic details</button></div></div>
+      ${!state.settings.clinicName || !state.settings.doctorName || !state.settings.address ? `<p class="small st-due" style="margin-top:8px;">Add the clinic address, doctor's degrees and logo in Settings so they appear on reports and cards.</p>` : ""}</div>
+    <div class="spread" style="margin-bottom:12px;"><div><h2>Clinic today</h2><div class="muted">${fmtDate(today)} · ${active.length} active children</div></div></div>
+    ${memoryOnly ? `<div class="banner">Storage is blocked in this viewer: nothing is saved after you close the page.</div>` : ""}
+    ${!memoryOnly && (backupAge === null || backupAge > 7) ? `<div class="note">${backupAge === null ? "No backup yet." : `Last backup ${backupAge} days ago.`} Records exist only on this device. <a href="#" onclick="go('settings'); return false;">Download an encrypted backup</a>.</div>` : ""}
+    <div class="stats">
+      <div class="stat"><div class="n">${dueG.length}</div><div class="l">children due in next 7 days</div></div>
+      <div class="stat"><div class="n" style="${odG.length ? "color:var(--warn)" : ""}">${odG.length}</div><div class="l">children with overdue doses</div></div>
+      <div class="stat"><div class="n">${follow.length}</div><div class="l">follow-ups this week</div></div>
+      <div class="stat"><div class="n">${devRev.length}</div><div class="l">development items to review</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Due in the next 7 days</h3><div class="alist">${dueG.length ? dueG.map(g => row(g.c, g.items[0].d.due < today ? "due since " + fmtDate(g.items[0].d.due) : fmtDate(g.items[0].d.due), g.items.map(x => esc(x.v.name)).join(", "))).join("") : `<div class="muted">Nothing due this week.</div>`}</div></div>
+      <div class="card"><h3>Overdue</h3><div class="alist">${odG.length ? odG.slice(0, 30).map(g => row(g.c, `<span class="st-overdue">${g.items.length} dose${g.items.length > 1 ? "s" : ""}</span>`, g.items.slice(0, 4).map(x => esc(x.v.name)).join(", ") + (g.items.length > 4 ? "…" : ""))).join("") : `<div class="muted">No overdue doses.</div>`}</div></div>
+      <div class="card"><h3>Follow-ups</h3><div class="alist">${follow.length ? follow.sort((a, b) => a.date.localeCompare(b.date)).map(f => `<div class="a" onclick="go('child','${f.c.id}','visits')"><div><div class="who gold">${esc(f.c.name)}</div><div class="small muted">${esc(f.reason || "Review")}</div></div><div class="small ${f.date < today ? "st-overdue" : ""}">${fmtDate(f.date)}</div></div>`).join("") : `<div class="muted">No follow-ups booked this week.</div>`}</div></div>
+      <div class="card"><h3>Development</h3><div class="alist">${devRev.length ? devRev.map(d => `<div class="a" onclick="go('child','${d.c.id}','development')"><div><div class="who gold">${esc(d.c.name)}</div><div class="small muted">${esc(d.text)}</div></div><div class="small">${ageText(d.c.dob)}</div></div>`).join("") : `<div class="muted">Nothing to review.</div>`}</div></div>
+      <div class="card"><h3>Birthdays in the next 15 days</h3><div class="alist">${bdays.length ? bdays.sort((a, b) => a.date.localeCompare(b.date)).map(b => `<div class="a" onclick="go('child','${b.c.id}','summary')"><div><div class="who gold">${esc(b.c.name)}</div><div class="small muted">Turns ${b.turning}</div></div><div class="small">${fmtDate(b.date)}</div></div>`).join("") : `<div class="muted">No birthdays coming up.</div>`}</div></div>
+    </div>
+    ${!state.children.length ? `<div class="card"><h3>No children yet</h3><p>Enroll the first child to begin.</p><button onclick="openChildForm()">+ Enroll child</button></div>` : ""}`;
+}
+
+/* =====================================================================
+   9. CHILD VIEW
+   ===================================================================== */
+const TABS = [["summary", "Summary"], ["vaccines", "Vaccines"], ["growth", "Growth"], ["development", "Development"], ["visits", "Visits & notes"], ["consent", "Consent & photos"], ["report", "Report & card"]];
+function renderChild() {
+  const c = getChild(ui.childId), s = childSummary(c);
+  const mp = midParental(c);
+  $("main").innerHTML = `
+    <div class="card">
+      <div class="spread">
+        <div>
+          <h2 style="margin-bottom:4px;">${esc(c.name)} <span class="badge ${s.cls}">${s.label}</span> ${c.sample ? `<span class="badge b-line">sample</span>` : ""}</h2>
+          <div>${c.sex === "F" ? "Girl" : c.sex === "M" ? "Boy" : `<span class="st-overdue">Sex not set</span>`} · Born ${fmtDate(c.dob)} · <b>${ageText(c.dob)}</b>${correctionDays(c) && ageDays(c.dob) / MO < 24 ? ` · corrected ${Math.max(0, devAgeMonths(c)).toFixed(1)} m (${esc(c.gaWeeks)} wk)` : ""}</div>
+          <div class="muted">${esc(c.relation || "Parent")}: ${esc(c.parentName || "—")}${c.phone ? " · " + esc(c.phone) : ""}${c.email ? " · " + esc(c.email) : ""} · Schedule: ${c.schedule === "UIP" ? "Government UIP" : "IAP (ACVIP 2023)"}${mp ? ` · Target height ${mp.t.toFixed(0)} cm` : ""}</div>
+        </div>
+        <div class="row">
+          <button onclick="openMessage('${c.id}')">Message parent</button>
+          <button class="ghost" onclick="openParentView('${c.id}')">Show to parent</button>
+          <button class="ghost" onclick="openChildForm('${c.id}')">Edit</button>
+        </div>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button class="tab ${ui.tab === k ? "on" : ""}" onclick="go('child', undefined, '${k}')">${l}</button>`).join("")}</div>
+    <div id="tabPanel"></div>`;
+  ({ summary: tabSummary, vaccines: tabVaccines, growth: tabGrowth, development: tabDevelopment, visits: tabVisits, consent: tabConsent, report: tabReport }[ui.tab] || tabSummary)(c, s);
+}
+
+function tabSummary(c, s) {
+  const sched = scheduleFor(c).map(v => ({ v, d: doseInfo(c, v) }));
+  const next = sched.filter(x => ["due", "overdue", "upcoming", "waiting"].includes(x.d.key)).sort((a, b) => a.d.due.localeCompare(b.d.due)).slice(0, 4);
+  const given = sched.filter(x => x.d.key === "given").length, applicable = sched.filter(x => !["notreq", "missed"].includes(x.d.key)).length;
+  const lastG = [...c.growth].sort((a, b) => a.date.localeCompare(b.date)).pop();
+  const a = lastG ? assess(c, lastG) : null;
+  const ds = devStatus(c), lastVisit = [...c.visits].sort((x, y) => y.date.localeCompare(x.date))[0];
+  $("tabPanel").innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="n">${given}/${applicable}</div><div class="l">doses given (${c.schedule})</div></div>
+      <div class="stat"><div class="n" style="${s.overdue ? "color:var(--warn)" : ""}">${s.overdue || 0}</div><div class="l">overdue</div></div>
+      <div class="stat"><div class="n">${a?.hz != null ? fmtC(a.hz) : "—"}</div><div class="l">height centile ${a ? `(${a.ref})` : ""}</div></div>
+      <div class="stat"><div class="n">${a?.wz != null ? fmtC(a.wz) : "—"}</div><div class="l">weight centile</div></div>
+    </div>
+    ${s.reasons.length ? `<div class="note"><b>Needs attention:</b> ${s.reasons.map(esc).join(" · ")}</div>` : ""}
+    <div class="grid2">
+      <div class="card"><h3>Next vaccines</h3>${next.length ? `<table class="t"><tbody>${next.map(x => `<tr><td>${esc(x.v.name)}</td><td class="num">${fmtDate(x.d.due)}</td><td class="st-${x.d.key}">${esc(x.d.text)}</td></tr>`).join("")}</tbody></table>` : `<div class="muted">All doses in the chosen schedule are complete.</div>`}
+        <div style="margin-top:10px;"><button class="sm ghost" onclick="go('child', undefined, 'vaccines')">Open vaccine card</button></div></div>
+      <div class="card"><h3>Latest growth</h3>${lastG ? `<p>${fmtDate(lastG.date)} · ${lastG.wt ? lastG.wt + " kg" : ""}${lastG.ht ? " · " + lastG.ht + " cm" : ""}${lastG.hc ? " · HC " + lastG.hc + " cm" : ""}${a.bmi ? " · BMI " + a.bmi.toFixed(1) : ""}</p>
+        <p class="muted">${esc(a.ref)}${a.ref === "WHO" || a.ref === "IAP 2015" ? ` · Wt ${fmtZ(a.wz)} SD · Ht ${fmtZ(a.hz)} SD · BMI ${fmtZ(a.bz)} SD` : ""}</p>${a.flags.length ? `<p class="st-overdue">${a.flags.map(esc).join(" · ")}</p>` : `<p class="st-given">No growth flags.</p>`}` : `<div class="muted">No measurements yet.</div>`}
+        <div><button class="sm ghost" onclick="go('child', undefined, 'growth')">Open growth charts</button></div></div>
+      <div class="card"><h3>Development</h3>${ds.latest ? `<div class="fig" style="margin-bottom:8px;">${devProfileSVG(c, ds.latest)}</div><p class="small">Assessed ${fmtDate(ds.latest.date)}. ${ds.any ? `<span class="st-overdue">${ds.flags.length + ds.other.length} red flag(s)</span>` : `<span class="st-given">No red flags.</span>`}${ds.due ? ` <span class="st-due">Review due.</span>` : ""}</p>` : ds.inRange ? `<p class="st-due">No milestone assessment yet.</p>` : `<p class="muted">Milestone checklist covers 0–6 years.</p>`}
+        <button class="sm ghost" onclick="go('child', undefined, 'development')">Open development</button></div>
+      <div class="card"><h3>Last visit</h3>${lastVisit ? `<p>${fmtDate(lastVisit.date)} · ${esc(lastVisit.reason)}</p><p class="muted">${esc(lastVisit.notes)}</p>${lastVisit.next ? `<p>Next visit: <b>${fmtDate(lastVisit.next)}</b></p>` : ""}` : `<div class="muted">No visits recorded.</div>`}
+        <button class="sm ghost" onclick="go('child', undefined, 'visits')">Open visits</button></div>
+    </div>`;
+}
+
+/* ---------- Vaccines ---------- */
+function tabVaccines(c) {
+  const expected = new Set(scheduleFor(c).map(v => v.id));
+  const rowsData = displaySchedule(c);
+  let lastLabel = "";
+  const rows = rowsData.map(v => {
+    const rec = c.doses[v.id], declined = !expected.has(v.id) && !rec;
+    const d = declined ? { key: "notreq", text: "Not chosen (govt schedule)", due: addDays(c.dob, v.at), until: addDays(c.dob, v.end ?? v.at + 28) } : doseInfo(c, v);
+    const grp = v.label !== lastLabel ? `<tr class="grp"><td colspan="4">${esc(v.label)}</td></tr>` : ""; lastLabel = v.label;
+    const tag = v.uip ? `<span class="badge b-gold" title="Government Universal Immunization Programme">GOVT · UIP</span>` : `<span class="badge b-line">IAP advised</span>`;
+    const det = rec?.date ? [rec.brand, rec.batch && "Batch " + rec.batch, rec.site, rec.elsewhere && "given elsewhere"].filter(Boolean).map(esc).join(" · ") : "";
+    return `${grp}<tr${declined ? ' style="opacity:.6"' : ""}>
+      <td><span class="${v.uip ? "uip" : ""}">${esc(v.name)}</span> ${tag}${v.supp ? ` <span class="badge b-info">supplement</span>` : ""}${v.uipAs || v.note ? `<div class="small muted">${esc([v.uipAs, v.note].filter(Boolean).join(" · "))}</div>` : ""}</td>
+      <td class="num">${fmtDate(d.due)}${d.until !== d.due && d.key !== "given" ? `<div class="small muted">to ${fmtDate(d.until)}</div>` : ""}</td>
+      <td class="st-${d.key}">${esc(d.text)}${det ? `<div class="small muted">${det}</div>` : ""}</td>
+      <td>${rec ? `<button class="sm ghost" onclick="editDose('${c.id}','${v.id}')">Edit</button>` : `<button class="sm${declined ? " ghost" : ""}" onclick="editDose('${c.id}','${v.id}')">Record</button>`}</td>
+    </tr>`;
+  }).join("");
+  const shown = new Set(rowsData.map(v => v.id));
+  const offSched = Object.entries(c.doses).filter(([id, r]) => !shown.has(id) && r.date);
+  const others = [...offSched.map(([id, r]) => ({ name: ANY_DOSE[id]?.name || id, date: r.date, brand: r.brand, batch: r.batch })), ...c.otherDoses].sort((a, b) => a.date.localeCompare(b.date));
+  $("tabPanel").innerHTML = `
+    <div class="card">
+      <div class="spread"><div><h3>Immunisation schedule (IAP ACVIP 2023)</h3>
+        <div class="row small" style="margin:4px 0;"><span><span class="uip">Gold</span> <span class="badge b-gold">GOVT · UIP</span> = national programme vaccines, free at government centres</span><span><span class="badge b-line">IAP advised</span> = additional vaccines recommended by IAP</span></div>
+        <div class="muted small">Parent's choice: <b>${c.schedule === "UIP" ? "Government (UIP) vaccines only" : "Full IAP schedule"}</b>${c.consent?.date ? ` (consent ${fmtDate(c.consent.date)})` : ""}${c.jeEndemic ? " · JE-endemic district" : ""}</div></div>
+        <div class="row"><button class="ghost sm" onclick="changeSchedule('${c.id}')">Change choice</button></div></div>
+      <p class="small muted" style="margin-top:8px;">"Due now" = within the recommended window. "Overdue" = window passed but catch-up is possible. "Window passed" = not caught up later (rotavirus after 8 months, birth doses, a missed flu season, a missed Vitamin A round).</p>
+      <div class="tbl-wrap"><table class="t"><thead><tr><th>Vaccine</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="spread"><h3>Other doses (catch-up, travel, outbreak)</h3><button class="sm" onclick="addOtherDose('${c.id}')">+ Add dose</button></div>
+      ${others.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Vaccine</th><th>Date</th><th>Brand / batch</th><th></th></tr></thead><tbody>${others.map(o => `<tr><td>${esc(o.name)}</td><td class="num">${fmtDate(o.date)}</td><td>${esc([o.brand, o.batch].filter(Boolean).join(" · ")) || "—"}</td><td>${o.id ? `<button class="sm ghost" onclick="delOtherDose('${c.id}','${o.id}')">Delete</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<div class="muted">None recorded.</div>`}
+    </div>
+    <p class="small muted">Sources: IAP Advisory Committee on Vaccines &amp; Immunization Practices (ACVIP) recommended schedule 2023, Indian Pediatrics Feb 2024; MoHFW National Immunization Schedule (UIP). Check the product label and your state programme.</p>`;
+}
+window.editDose = (cid, vid) => {
+  const c = getChild(cid), v = ANY_DOSE[vid], rec = c.doses[vid] || {};
+  openDialog({
+    title: v.name,
+    body: `<div class="fg"><label class="f">Status</label><select id="dStat"><option value="given">Given</option>${v.skippable || v.expires || true ? `<option value="skip">Not required / not given</option>` : ""}${rec.date || rec.skip ? `<option value="clear">Clear this record</option>` : ""}</select></div>
+      <div id="dGiven"><div class="grid2"><div class="fg"><label class="f" for="dDate">Date given</label><input type="date" id="dDate" value="${esc(rec.date || todayISO())}" min="${esc(c.dob)}" max="${todayISO()}" /></div>
+      <div class="fg"><label class="f" for="dBrand">Brand / product</label><input id="dBrand" value="${esc(rec.brand || "")}" placeholder="e.g., Hexaxim" /></div>
+      <div class="fg"><label class="f" for="dBatch">Batch / lot no.</label><input id="dBatch" value="${esc(rec.batch || "")}" /></div>
+      <div class="fg"><label class="f" for="dSite">Site / route</label><input id="dSite" value="${esc(rec.site || "")}" placeholder="e.g., L thigh IM" /></div></div>
+      <label class="check"><input type="checkbox" id="dElse" ${rec.elsewhere ? "checked" : ""}/> <span>Given elsewhere (from parent's card)</span></label></div>
+      <div id="dSkip" class="hidden"><label class="f" for="dReason">Reason</label><input id="dReason" value="${esc(rec.reason || "")}" placeholder="e.g., RV1 used, live Hep A used, contraindicated, parent declined" /></div>`,
+    ok: "Save",
+    onOk: () => {
+      const st = $("dStat").value;
+      if (st === "clear") { delete c.doses[vid]; save(c, `Cleared ${v.name}`); renderApp(); return; }
+      if (st === "skip") { const reason = $("dReason").value.trim(); if (!reason) { dlgErr("Add a reason (this is part of the medicolegal record)."); return false; } c.doses[vid] = { skip: true, reason }; save(c, `Marked ${v.name} not required`); renderApp(); return; }
+      const d = $("dDate").value;
+      if (!isISO(d) || d < c.dob || d > todayISO()) { dlgErr("Pick a date between birth and today."); return false; }
+      c.doses[vid] = { date: d, brand: $("dBrand").value.trim(), batch: $("dBatch").value.trim(), site: $("dSite").value.trim(), elsewhere: $("dElse").checked };
+      save(c, `Recorded ${v.name}`); renderApp();
+    }
+  });
+  const sync = () => { const st = $("dStat").value; $("dGiven").classList.toggle("hidden", st !== "given"); $("dSkip").classList.toggle("hidden", st !== "skip"); };
+  $("dStat").value = rec.skip ? "skip" : "given"; $("dStat").onchange = sync; sync();
+};
+window.addOtherDose = cid => {
+  const c = getChild(cid);
+  openDialog({
+    title: "Add other vaccine dose",
+    body: `<div class="fg"><label class="f" for="oName">Vaccine</label><input id="oName" list="oList" placeholder="e.g., Meningococcal ACWY, Rabies, JE, Cholera" />
+      <datalist id="oList">${["Meningococcal ACWY (MenACWY)", "Japanese encephalitis (JE)", "Rabies (PEP)", "Rabies (PrEP)", "Cholera (oral)", "Yellow fever", "Hep B catch-up", "MMR catch-up", "Influenza", "COVID-19", "Td"].map(x => `<option value="${x}">`).join("")}</datalist></div>
+      <div class="grid2"><div class="fg"><label class="f" for="oDate">Date</label><input type="date" id="oDate" value="${todayISO()}" min="${esc(c.dob)}" max="${todayISO()}" /></div>
+      <div class="fg"><label class="f" for="oBrand">Brand</label><input id="oBrand" /></div><div class="fg"><label class="f" for="oBatch">Batch</label><input id="oBatch" /></div></div>`,
+    ok: "Add",
+    onOk: () => {
+      const name = $("oName").value.trim(), date = $("oDate").value;
+      if (!name || !isISO(date) || date < c.dob || date > todayISO()) { dlgErr("Enter a vaccine name and a date between birth and today."); return false; }
+      c.otherDoses.push({ id: uid(), name, date, brand: $("oBrand").value.trim(), batch: $("oBatch").value.trim() });
+      save(c, `Added ${name}`); renderApp();
+    }
+  });
+};
+window.delOtherDose = (cid, id) => { const c = getChild(cid); const o = c.otherDoses.find(x => x.id === id); openDialog({ title: "Delete this dose?", body: `<p>${esc(o.name)}, ${fmtDate(o.date)}</p>`, ok: "Delete", danger: true, onOk: () => { c.otherDoses = c.otherDoses.filter(x => x.id !== id); save(c, `Deleted ${o.name}`); renderApp(); } }); };
+window.changeSchedule = cid => {
+  const c = getChild(cid), to = c.schedule === "IAP" ? "UIP" : "IAP";
+  openDialog({
+    title: `Switch to ${to === "UIP" ? "Government UIP" : "IAP"} schedule?`,
+    body: `<p>Doses already recorded stay in the record. Doses that are not part of the new schedule are listed under "Other doses".</p><p class="muted">Record that the parent has been counselled and agrees.</p><label class="check"><input type="checkbox" id="chAgree" /> <span>Parent counselled about the difference and agrees</span></label>`,
+    ok: "Switch",
+    onOk: () => {
+      if (!$("chAgree").checked) { dlgErr("Tick to confirm the parent was counselled."); return false; }
+      c.history.push({ date: todayISO(), text: `Schedule changed ${c.schedule} → ${to} after counselling` });
+      c.schedule = to; save(c, `Schedule changed to ${to}`); renderApp();
+    }
+  });
+};
+
+/* ---------- Growth ---------- */
+function growthSVG(c, ind, ref) {
+  const sex = sexN(c); if (!sex) return "";
+  const W = 760, H = 430, ml = 50, mr = 70, mt = 18, mb = 42, pw = W - ml - mr, ph = H - mt - mb;
+  const who = ref === "WHO";
+  const lastAge = Math.max(devAgeMonths(c), ...c.growth.map(g => devAgeMonths(c, g.date)));
+  const xMin = who ? 0 : 5, xMax = who ? Math.min(60, Math.max(12, Math.ceil((lastAge + 3) / 6) * 6)) : 18; // months (WHO) or years (IAP)
+  const tbl = { wt: "wfa", ht: "lhfa", bmi: "bfa", hc: "hcfa" }[ind], iapInd = { wt: "weight", ht: "height", bmi: "bmi" }[ind];
+  let lines = [];
+  if (who) {
+    [[-1.8808, "3rd"], [-1.0364, "15th"], [0, "50th"], [1.0364, "85th"], [1.8808, "97th"]].forEach(([z, lab]) => {
+      const pts = []; for (let m = 0; m <= xMax + 0.01; m += 0.5) pts.push([m, lmsVal(lmsAt(tbl, sex, m), z)]);
+      lines.push({ pts, lab, main: z === 0, red: Math.abs(z) > 1.8 });
+    });
+  } else {
+    const labs = ind === "bmi" ? ["3rd", "5th", "10th", "25th", "50th", "23 adult-eq", "27 adult-eq"] : ["3rd", "10th", "25th", "50th", "75th", "90th", "97th"];
+    labs.forEach((lab, k) => { const pts = []; for (let y = 5; y <= 18.001; y += 0.5) pts.push([y, iapRow(iapInd, sex, y)[k]]); lines.push({ pts, lab, main: lab === "50th", red: lab === "3rd" || lab === "97th" || lab.includes("adult") }); });
+  }
+  const kids = [...c.growth].sort((a, b) => a.date.localeCompare(b.date)).map(g => {
+    const am = devAgeMonths(c, g.date), val = ind === "bmi" ? (g.wt && g.ht ? g.wt / Math.pow(g.ht / 100, 2) : null) : g[ind];
+    return { x: who ? am : am / 12, y: val, date: g.date };
+  }).filter(p => p.y && p.x >= xMin - 0.01 && p.x <= xMax + 0.01);
+  const ys = [...lines.flatMap(l => l.pts.map(p => p[1])), ...kids.map(p => p.y)];
+  const mp = ind === "ht" && !who ? midParental(c) : null;
+  if (mp) ys.push(mp.lo, mp.hi);
+  let yMin = Math.min(...ys), yMax = Math.max(...ys); const padY = (yMax - yMin) * 0.04; yMin -= padY; yMax += padY;
+  const X = x => ml + (x - xMin) / (xMax - xMin) * pw, Yp = y => mt + ph - (y - yMin) / (yMax - yMin) * ph;
+  const step = (yMax - yMin) > 120 ? 20 : (yMax - yMin) > 50 ? 10 : (yMax - yMin) > 20 ? 5 : (yMax - yMin) > 8 ? 2 : 1;
+  let grid = "";
+  for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) grid += `<line x1="${ml}" x2="${ml + pw}" y1="${Yp(y)}" y2="${Yp(y)}" stroke="#E6E9E0"/><text x="${ml - 6}" y="${Yp(y) + 4}" text-anchor="end" font-size="11" fill="#556">${y}</text>`;
+  const xStep = who ? (xMax <= 24 ? 2 : 6) : 1;
+  const xs = Array.from({ length: Math.floor((xMax - xMin) / xStep) + 1 }, (_, i) => xMin + i * xStep);
+  xs.forEach(x => { grid += `<line x1="${X(x)}" x2="${X(x)}" y1="${mt}" y2="${mt + ph}" stroke="#E6E9E0"/><text x="${X(x)}" y="${mt + ph + 16}" text-anchor="middle" font-size="11" fill="#556">${who ? (x % 12 === 0 ? x / 12 + "y" : x + "m") : x + "y"}</text>`; });
+  const path = pts => pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Yp(p[1]).toFixed(1)}`).join("");
+  const curves = lines.map(l => `<path d="${path(l.pts)}" fill="none" stroke="${l.red ? "#D9653B" : l.main ? "#2E7D32" : "#8BA27A"}" stroke-width="${l.main ? 2.2 : 1.3}" ${l.lab.includes("adult") ? 'stroke-dasharray="5 4"' : ""}/>`).join("");
+  const labelsRaw = lines.map(l => ({ y: Yp(l.pts[l.pts.length - 1][1]), t: l.lab }));
+  labelsRaw.sort((a, b) => a.y - b.y); for (let i = 1; i < labelsRaw.length; i++) if (labelsRaw[i].y - labelsRaw[i - 1].y < 12) labelsRaw[i].y = labelsRaw[i - 1].y + 12;
+  const labels = labelsRaw.map(l => `<text x="${ml + pw + 5}" y="${l.y + 4}" font-size="11" fill="#445">${l.t}</text>`).join("");
+  const kidPath = kids.length > 1 ? `<path d="${path(kids.map(k => [k.x, k.y]))}" fill="none" stroke="#1F2617" stroke-width="2.4"/>` : "";
+  const dots = kids.map(k => `<circle cx="${X(k.x)}" cy="${Yp(k.y)}" r="4.5" fill="#F4C430" stroke="#1F2617" stroke-width="2"><title>${fmtDate(k.date)}: ${k.y.toFixed(1)}</title></circle>`).join("");
+  const mpBar = mp ? `<line x1="${X(17.8)}" x2="${X(17.8)}" y1="${Yp(mp.hi)}" y2="${Yp(mp.lo)}" stroke="#7B4DB5" stroke-width="5" stroke-linecap="round"><title>Mid-parental target ${mp.t.toFixed(1)} cm (±8.5)</title></line>` : "";
+  const unit = { wt: "Weight (kg)", ht: who ? "Length / height (cm)" : "Height (cm)", bmi: "BMI (kg/m²)", hc: "Head circumference (cm)" }[ind];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit} chart">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${grid}${curves}${labels}${mpBar}${kidPath}${dots}
+    <text x="${ml}" y="12" font-size="12" font-weight="700" fill="#1F2617">${unit} · ${who ? "WHO Child Growth Standards 0–5 y" : "IAP 2015 charts 5–18 y"} · ${sex === 1 ? "Boys" : "Girls"}</text>
+    <text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#556">Age${correctionDays(c) ? " (corrected under 2 y)" : ""}</text></svg>`;
+}
+function tabGrowth(c) {
+  const ageM = ageDays(c.dob) / MO;
+  if (!ui.ref) ui.ref = ageM <= 60 ? "WHO" : "IAP";
+  if (ui.ref === "IAP" && ui.chart === "hc") ui.chart = "wt";
+  const logs = [...c.growth].map((g, i) => ({ g, i })).sort((a, b) => b.g.date.localeCompare(a.g.date));
+  const mp = midParental(c);
+  $("tabPanel").innerHTML = `
+    ${!sexN(c) ? `<div class="banner">Set the child's sex (Edit) to see centiles and charts.</div>` : ""}
+    <div class="card">
+      <h3>Add measurement</h3>
+      <div class="grid4">
+        <div><label class="f" for="gDate">Date</label><input type="date" id="gDate" value="${todayISO()}" min="${esc(c.dob)}" max="${todayISO()}" /></div>
+        <div><label class="f" for="gWt">Weight (kg)</label><input type="number" step="0.01" inputmode="decimal" id="gWt" /></div>
+        <div><label class="f" for="gHt">${ageM < 24 ? "Length" : "Height"} (cm)</label><input type="number" step="0.1" inputmode="decimal" id="gHt" /></div>
+        <div><label class="f" for="gHc">Head circ. (cm)</label><input type="number" step="0.1" inputmode="decimal" id="gHc" placeholder="${ageM <= 60 ? "" : "optional"}" /></div>
+      </div>
+      <div class="row" style="margin-top:10px;"><button onclick="addGrowth('${c.id}')">Save measurement</button><span class="muted small">Measure length lying down under 2 years, standing height from 2 years.</span></div>
+    </div>
+    <div class="card">
+      <div class="spread">
+        <div class="row">${[["WHO", "WHO 0–5 y"], ["IAP", "IAP 5–18 y"]].map(([k, l]) => `<button class="chip ${ui.ref === k ? "on" : ""}" onclick="ui.ref='${k}'; renderChild()">${l}</button>`).join("")}</div>
+        <div class="row">${[["wt", "Weight"], ["ht", "Height"], ["bmi", "BMI"], ...(ui.ref === "WHO" ? [["hc", "Head"]] : [])].map(([k, l]) => `<button class="chip ${ui.chart === k ? "on" : ""}" onclick="ui.chart='${k}'; renderChild()">${l}</button>`).join("")}</div>
+      </div>
+      <div class="fig" style="margin-top:10px;">${growthSVG(c, ui.chart, ui.ref)}</div>
+      ${mp ? `<p class="small muted" style="margin-top:8px;">Mid-parental target height ${mp.t.toFixed(1)} cm (range ${mp.lo.toFixed(0)}–${mp.hi.toFixed(0)} cm), shown in purple at 18 y on the IAP height chart.</p>` : `<p class="small muted" style="margin-top:8px;">Add both parents' heights (Edit) to see the mid-parental target height.</p>`}
+    </div>
+    <div class="card">
+      <h3>Measurements &amp; z-scores</h3>
+      ${logs.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Date</th><th>Age</th><th>Weight</th><th>Ht/Len</th><th>HC</th><th>BMI</th><th>Wt z</th><th>Ht z</th><th>BMI z</th><th>HC z</th><th>Flags</th><th></th></tr></thead><tbody>
+      ${logs.map(({ g, i }) => { const a = assess(c, g); return `<tr><td class="num">${fmtDate(g.date)}</td><td class="num">${ageText(c.dob, g.date)}</td><td class="num">${g.wt ?? "—"}</td><td class="num">${g.ht ?? "—"}</td><td class="num">${g.hc ?? "—"}</td><td class="num">${a.bmi ? a.bmi.toFixed(1) : "—"}</td>
+        <td class="num">${fmtZ(a.wz)}</td><td class="num">${fmtZ(a.hz)}</td><td class="num">${fmtZ(a.bz)}</td><td class="num">${fmtZ(a.hcz)}</td><td class="small">${a.flags.length ? `<span class="st-overdue">${a.flags.map(esc).join("<br>")}</span>` : `<span class="muted">${esc(a.ref)}</span>`}</td>
+        <td><button class="sm ghost" onclick="delGrowth('${c.id}', ${i})">Delete</button></td></tr>`; }).join("")}
+      </tbody></table></div>` : `<div class="muted">No measurements yet.</div>`}
+      <p class="small muted" style="margin-top:8px;">0–5 y: WHO Child Growth Standards (z-scores by LMS). 5–18 y: IAP 2015 charts (Khadilkar et al.); z-scores are interpolated from the published centiles, so treat them as approximate. Preterm babies use corrected age until 2 years.</p>
+    </div>`;
+}
+window.addGrowth = cid => {
+  const c = getChild(cid), date = $("gDate").value;
+  const n = id => { const v = $(id).value; return v === "" ? null : Number(v); };
+  const wt = n("gWt"), ht = n("gHt"), hc = n("gHc");
+  if (!isISO(date) || date < c.dob || date > todayISO()) return toast("Pick a date between birth and today.", true);
+  if (wt == null && ht == null && hc == null) return toast("Enter at least one measurement.", true);
+  if (wt != null && !(wt >= 0.4 && wt <= 200)) return toast("Weight should be 0.4–200 kg.", true);
+  if (ht != null && !(ht >= 25 && ht <= 230)) return toast("Height should be 25–230 cm.", true);
+  if (hc != null && !(hc >= 20 && hc <= 70)) return toast("Head circumference should be 20–70 cm.", true);
+  const prev = [...c.growth].filter(g => g.date < date && g.ht).sort((a, b) => b.date.localeCompare(a.date))[0];
+  c.growth.push({ date, wt, ht, hc });
+  save(c, "Added growth measurement"); toast("Measurement saved");
+  if (prev && ht && ht < prev.ht - 1.5) toast(`Height is ${(prev.ht - ht).toFixed(1)} cm less than on ${fmtDate(prev.date)}. Please re-check.`, true);
+  renderChild();
+};
+window.delGrowth = (cid, i) => { const c = getChild(cid), g = c.growth[i]; openDialog({ title: "Delete measurement?", body: `<p>${fmtDate(g.date)}: ${g.wt ?? "—"} kg, ${g.ht ?? "—"} cm</p>`, ok: "Delete", danger: true, onOk: () => { c.growth.splice(i, 1); save(c, "Deleted growth measurement"); renderChild(); } }); };
+
+/* ---------- Development ---------- */
+// Yes / Not yet toggles. data-id holds the milestone id; state is read on save.
+window.ynSet = (btn, v) => { const w = btn.parentElement; w.querySelectorAll("button").forEach(b => b.className = ""); btn.className = v ? "on-y" : "on-n"; };
+function readMsToggles(root) {
+  const out = {};
+  root.querySelectorAll(".yn[data-id]").forEach(w => { out[w.dataset.id] = w.querySelector(".on-y") ? 1 : w.querySelector(".on-n") ? 0 : null; });
+  return out;
+}
+function msRow(child, m, age) {
+  const r = child.ms[m.id], no = child.msNo?.[m.id];
+  const late = !r?.date && age > m.lim;
+  const st = r?.date ? `<span class="small st-given">✓ ${fmtDate(r.date)}${r.by === "parent" ? " · parent" : ""}</span>` : late ? `<span class="small st-overdue">red flag (by ${m.lim} m)</span>` : no ? `<span class="small muted">not yet (${fmtDate(no)})</span>` : "";
+  return `<div class="ms-item"><span class="dom" style="background:${DOM[m.d].color}; color:#fff;" title="${DOM[m.d].name}">${m.med}m</span>
+    <span>${esc(m.t)}<div>${st}</div></span>
+    <span class="yn" data-id="${m.id}"><button type="button" class="${r?.date ? "on-y" : ""}" onclick="ynSet(this,1)">Yes</button><button type="button" class="${!r?.date && no ? "on-n" : ""}" onclick="ynSet(this,0)">Not yet</button></span></div>`;
+}
+function tabDevelopment(c) {
+  const s = devStatus(c), age = Math.max(0, s.age);
+  const showAll = ui.msAll;
+  const win = m => m.med <= age + 4 || showAll;
+  const latest = s.latest;
+  $("tabPanel").innerHTML = `
+    ${s.inRange || latest ? `
+    <div class="card">
+      <div class="spread"><div><h3>Developmental profile</h3><div class="muted small">${latest ? `Last assessment ${fmtDate(latest.date)} at ${latest.ageM.toFixed(1)} m` : "No assessment saved yet"}${correctionDays(c) && ageDays(c.dob) / MO < 24 ? ` · corrected age (born at ${esc(c.gaWeeks)} weeks)` : ""}</div></div>
+        ${s.due ? `<span class="badge b-gold">Assessment due</span>` : ""}</div>
+      <div class="fig" style="margin-top:10px;">${devProfileSVG(c, latest)}</div>
+      <p class="small muted" style="margin-top:6px;">Bar = developmental age in each domain (age of the most advanced milestone achieved). Dashed line = child's age; shaded band = 70–100% of age. DQ = developmental age ÷ age × 100; below 70 suggests delay. This is a surveillance estimate, not a standardised DQ.</p>
+    </div>
+    ${s.checks.length > 1 ? `<div class="card"><h3>Progress over time</h3><div class="fig">${devProgressSVG(c)}</div><p class="small muted" style="margin-top:6px;">Lines that run along the dashed "expected" diagonal show steady progress. A line falling towards the DQ 70 line needs attention.</p></div>` : ""}
+    ${s.any ? `<div class="banner"><b>Red flags:</b> ${[...s.other, ...s.flags.map(m => `${m.t} (expected by ${m.lim} m)`)].map(esc).join(" · ")}</div>` : ""}
+    <div class="card" id="msBox">
+      <div class="spread"><h3>Milestone checklist</h3><label class="check"><input type="checkbox" ${showAll ? "checked" : ""} onchange="ui.msAll=this.checked; renderChild()"/> <span>Show all milestones to 6 years</span></label></div>
+      <p class="small muted">Mark what the child does now. Age on the left = typical age; a "Not yet" after the upper limit becomes a red flag.</p>
+      ${DOMAINS.map(d => { const items = MS.filter(m => m.d === d.k && win(m)); return items.length ? `<h4 style="margin-top:14px; color:${d.color}; filter:brightness(1.6);">${d.name}</h4>${items.map(m => msRow(c, m, age)).join("")}` : ""; }).join("")}
+      <div class="grid3" style="margin-top:14px;">
+        <div class="fg"><label class="f" for="dvDate">Assessment date</label><input type="date" id="dvDate" value="${todayISO()}" min="${esc(c.dob)}" max="${todayISO()}" /></div>
+        ${age >= 16 && age <= 30 ? `<div class="fg"><label class="f" for="dvMchat">M-CHAT-R score (0–20)</label><input type="number" min="0" max="20" id="dvMchat" value="" /><div class="small muted">0–2 low · 3–7 medium (follow-up interview) · 8+ high: refer</div></div>` : ""}
+        <div class="fg"><label class="f" for="dvTool">Formal screen used (optional)</label><input id="dvTool" list="toolList" placeholder="e.g., TDSC, DDST-II" /><datalist id="toolList">${["TDSC (Trivandrum)", "DDST-II", "LEST (Language Evaluation Scale Trivandrum)", "ASQ-3", "M-CHAT-R/F", "DASII"].map(x => `<option value="${x}">`).join("")}</datalist></div>
+      </div>
+      <label class="check fg"><input type="checkbox" id="dvReg"/> <span>Has lost a skill they used to have (regression) — always a red flag</span></label>
+      <div class="fg"><label class="f" for="dvNotes">Notes / plan</label><textarea id="dvNotes" placeholder="e.g., hearing test advised; speech therapy referral"></textarea></div>
+      <div class="row-end"><button onclick="saveDev('${c.id}')">Save assessment</button></div>
+    </div>` : `<div class="note">The milestone checklist covers birth to 6 years. For older children, record school progress in visit notes and formal results from a psychologist below.</div>`}
+    ${s.checks.length ? `<div class="card"><h3>Assessment history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Date</th><th>Age</th>${DOMAINS.map(d => `<th title="${d.name}">${d.short}</th>`).join("")}<th>Notes</th><th></th></tr></thead><tbody>
+      ${[...s.checks].reverse().map(k => `<tr><td class="num">${fmtDate(k.date)}</td><td class="num">${k.ageM.toFixed(1)} m</td>${DOMAINS.map(d => { const q = dq(k.da[d.k], k.ageM); return `<td class="num" style="${q != null && q < 70 ? "color:var(--warn)" : ""}">${k.da[d.k] == null ? "—" : k.da[d.k] + " m"}${q != null ? `<div class="small muted">DQ ${q}</div>` : ""}</td>`; }).join("")}
+        <td class="small">${esc([k.by === "parent" ? "Parent-reported" : "", k.tool, k.mchat != null ? "M-CHAT-R " + k.mchat : "", k.regression ? "REGRESSION" : "", k.notes].filter(Boolean).join(" · "))}</td><td><button class="sm ghost" onclick="delDevCheck('${c.id}','${k.id}')">Delete</button></td></tr>`).join("")}
+    </tbody></table></div></div>` : ""}
+    ${c.legacyMilestones ? `<div class="card flat"><h4>Check-ins from the old version</h4>${Object.entries(c.legacyMilestones).map(([m, e]) => `<div class="small">${esc(m)} m: ${esc(e.scorePct)}% of 3 items · ${esc(e.date)}</div>`).join("")}</div>` : ""}
+    <div class="card">
+      <div class="spread"><h3>Formal psychological assessments</h3><button class="sm" onclick="addPsych('${c.id}')">+ Add result</button></div>
+      <p class="small muted">For standardised tests done by a clinical / rehabilitation psychologist: DASII (DQ, 0–30 m), VSMS (social quotient), BKT or MISIC (IQ), Raven's, Seguin Form Board, NIMHANS SLD battery. Interpret with the psychologist's report: 90–109 average; 70–79 borderline; below 70 needs evaluation for intellectual disability.</p>
+      ${c.psych.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Date</th><th>Age</th><th>Test</th><th>Score</th><th>Band</th><th>Psychologist / note</th><th></th></tr></thead><tbody>${[...c.psych].sort((a, b) => a.date.localeCompare(b.date)).map(p => `<tr><td class="num">${fmtDate(p.date)}</td><td class="num">${ageText(c.dob, p.date)}</td><td>${esc(p.test)}</td><td class="num">${esc(p.score)}</td><td class="small">${esc(scoreBand(p.score))}</td><td>${esc([p.assessor, p.note].filter(Boolean).join(" · "))}</td><td><button class="sm ghost" onclick="delPsych('${c.id}','${p.id}')">Delete</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="muted">None recorded.</div>`}
+    </div>
+    <p class="small muted">Milestone ages compiled from Ghai Essential Pediatrics (10th ed.), Nelson Textbook of Pediatrics (22nd ed.), Sheridan "From Birth to Five Years", Illingworth "The Development of the Infant and Young Child" and CDC "Learn the Signs. Act Early." (2022). Screening tools: TDSC and LEST (Child Development Centre, Thiruvananthapuram), DASII (Phatak, Baroda norms), M-CHAT-R/F (Robins et al.). Use as surveillance alongside clinical judgement.</p>`;
+}
+function scoreBand(v) { const n = Number(v); if (v === "" || !isFinite(n)) return ""; if (n >= 130) return "Very superior"; if (n >= 120) return "Superior"; if (n >= 110) return "High average"; if (n >= 90) return "Average"; if (n >= 80) return "Low average"; if (n >= 70) return "Borderline"; if (n >= 50) return "Mild ID range"; if (n >= 35) return "Moderate ID range"; return "Severe range"; }
+window.saveDev = cid => {
+  const c = getChild(cid), date = $("dvDate").value;
+  if (!isISO(date) || date < c.dob || date > todayISO()) return toast("Pick an assessment date between birth and today.", true);
+  const t = readMsToggles($("msBox"));
+  const mc = $("dvMchat")?.value;
+  if (mc !== undefined && mc !== "" && !(Number(mc) >= 0 && Number(mc) <= 20)) return toast("M-CHAT-R score is 0–20.", true);
+  let changed = 0;
+  Object.entries(t).forEach(([id, v]) => {
+    if (v === 1 && !c.ms[id]?.date) { c.ms[id] = { date, by: "clinic" }; delete c.msNo[id]; changed++; }
+    if (v === 1 && c.ms[id]?.by === "parent") { c.ms[id].by = "clinic"; }
+    if (v === 0 && c.ms[id]?.date) { delete c.ms[id]; c.msNo[id] = date; changed++; }
+    if (v === 0 && !c.ms[id]) { c.msNo[id] = date; }
+  });
+  const snap = makeSnapshot(c, date, { by: "clinic", tool: $("dvTool").value.trim(), mchat: mc === undefined || mc === "" ? null : Number(mc), regression: $("dvReg").checked, notes: $("dvNotes").value.trim() });
+  c.devChecks = c.devChecks.filter(k => k.date !== date || k.by === "parent");
+  c.devChecks.push(snap);
+  save(c, "Saved development assessment"); toast("Assessment saved"); renderApp();
+};
+window.delDevCheck = (cid, id) => { const c = getChild(cid); openDialog({ title: "Delete this assessment?", body: `<p class="muted">Milestones marked as achieved stay in the checklist.</p>`, ok: "Delete", danger: true, onOk: () => { c.devChecks = c.devChecks.filter(k => k.id !== id); save(c, "Deleted development assessment"); renderApp(); } }); };
+window.addPsych = cid => {
+  const c = getChild(cid);
+  openDialog({ title: "Add assessment", body: `<div class="grid2"><div class="fg"><label class="f" for="pDate">Date</label><input type="date" id="pDate" value="${todayISO()}" min="${esc(c.dob)}" max="${todayISO()}" /></div><div class="fg"><label class="f" for="pTest">Test</label><input id="pTest" list="pList" /><datalist id="pList">${["MISIC", "BKT (Binet-Kamat)", "Raven's SPM", "Raven's CPM", "DASII", "TDSC", "DDST-II", "Vineland (VSMS)"].map(x => `<option value="${x}">`).join("")}</datalist></div>
+    <div class="fg"><label class="f" for="pScore">Score (IQ / DQ)</label><input type="number" id="pScore" /></div><div class="fg"><label class="f" for="pBy">Assessor</label><input id="pBy" /></div></div><div class="fg"><label class="f" for="pNote">Note</label><input id="pNote" /></div>`,
+    ok: "Add", onOk: () => {
+      const date = $("pDate").value, test = $("pTest").value.trim(), score = $("pScore").value;
+      if (!isISO(date) || !test) { dlgErr("Enter a date and test name."); return false; }
+      if (score !== "" && !(Number(score) >= 10 && Number(score) <= 200)) { dlgErr("Score should be between 10 and 200."); return false; }
+      c.psych.push({ id: uid(), date, test, score: score === "" ? "" : Number(score), assessor: $("pBy").value.trim(), note: $("pNote").value.trim() });
+      save(c, "Added assessment"); renderApp();
+    } });
+};
+window.delPsych = (cid, id) => { const c = getChild(cid); openDialog({ title: "Delete assessment?", ok: "Delete", danger: true, onOk: () => { c.psych = c.psych.filter(p => p.id !== id); save(c, "Deleted assessment"); renderApp(); } }); };
+
+/* ---------- Visits ---------- */
+function tabVisits(c) {
+  const v = [...c.visits].sort((a, b) => b.date.localeCompare(a.date));
+  $("tabPanel").innerHTML = `
+    <div class="card"><h3>Add visit</h3>
+      <div class="grid2"><div class="fg"><label class="f" for="vDate">Date</label><input type="date" id="vDate" value="${todayISO()}" min="${esc(c.dob)}" max="${todayISO()}" /></div>
+      <div class="fg"><label class="f" for="vReason">Reason</label><input id="vReason" list="vList" placeholder="Well-baby visit, fever, vaccination…" /><datalist id="vList">${["Well-baby visit", "Vaccination", "Growth review", "Development review", "Fever", "Cough / cold", "Diarrhoea", "Follow-up"].map(x => `<option value="${x}">`).join("")}</datalist></div></div>
+      <div class="fg"><label class="f" for="vNotes">Findings / notes</label><textarea id="vNotes"></textarea></div>
+      <div class="fg"><label class="f" for="vAdvice">Advice given</label><textarea id="vAdvice" style="min-height:60px;"></textarea></div>
+      <div class="grid2"><div class="fg"><label class="f" for="vNext">Next visit</label><input type="date" id="vNext" min="${todayISO()}" /></div></div>
+      <div class="row-end"><button onclick="addVisit('${c.id}')">Save visit</button></div></div>
+    <div class="card"><h3>Visit history</h3>${v.length ? v.map(x => `<div style="border-bottom:1px solid var(--line); padding:10px 0;"><div class="spread"><b class="gold">${fmtDate(x.date)} · ${esc(x.reason || "Visit")}</b><button class="sm ghost" onclick="delVisit('${c.id}','${x.id}')">Delete</button></div>
+      ${x.notes ? `<p style="white-space:pre-wrap; margin:4px 0;">${esc(x.notes)}</p>` : ""}${x.advice ? `<p class="muted" style="white-space:pre-wrap; margin:4px 0;">Advice: ${esc(x.advice)}</p>` : ""}${x.next ? `<div class="small">Next visit: ${fmtDate(x.next)}</div>` : ""}</div>`).join("") : `<div class="muted">No visits recorded.</div>`}</div>
+    <div class="card"><h3>Messages to parent</h3>${c.messages.length ? [...c.messages].reverse().map(m => `<div class="small" style="padding:4px 0;">${fmtDate(m.date)} · <span class="muted">${esc({ wa: "WhatsApp", sms: "SMS", email: "Email", note: "Note" }[m.ch] || "Note")}</span> · ${esc(m.text)}</div>`).join("") : `<div class="muted">None yet.</div>`}</div>`;
+}
+window.addVisit = cid => {
+  const c = getChild(cid), date = $("vDate").value, next = $("vNext").value;
+  if (!isISO(date)) return toast("Pick the visit date.", true);
+  if (next && (!isISO(next) || next < date)) return toast("Next visit must be after this visit.", true);
+  c.visits.push({ id: uid(), date, reason: $("vReason").value.trim(), notes: $("vNotes").value.trim(), advice: $("vAdvice").value.trim(), next });
+  save(c, "Added visit"); toast("Visit saved"); renderApp();
+};
+window.delVisit = (cid, id) => { const c = getChild(cid); openDialog({ title: "Delete this visit?", ok: "Delete", danger: true, onOk: () => { c.visits = c.visits.filter(x => x.id !== id); save(c, "Deleted visit"); renderApp(); } }); };
+
+/* ---------- Consent & photos ---------- */
+const PHOTO_SLOTS = ["Birth", "6 m", "1 y", "2 y", "5 y", "10 y", "15 y", "18 y"];
+function tabConsent(c) {
+  const k = c.consent || {}, sig = safeImg(k.signature), file = typeof k.file === "string" ? k.file : "";
+  $("tabPanel").innerHTML = `
+    <div class="card"><h3>Consent record</h3>
+      <table class="t"><tbody>
+        <tr><th>Date</th><td>${fmtDate(k.date)}</td></tr>
+        <tr><th>Schedule chosen</th><td>${k.schedule === "UIP" ? "Government UIP only" : k.schedule === "IAP" ? "Full IAP schedule" : "—"}</td></tr>
+        <tr><th>Data processing consent</th><td>${k.dataConsent ? "Given (stored only on the clinic device, used for the child's care)" : `<span class="st-overdue">Not recorded</span>`}</td></tr>
+        <tr><th>Signed by</th><td>${esc(k.signedBy || c.parentName || "—")}</td></tr>
+      </tbody></table>
+      ${sig ? `<div style="margin-top:10px;"><div class="small muted">Signature</div><img src="${sig}" alt="Signature" style="background:#fff; border-radius:8px; max-height:90px;" /></div>` : ""}
+      ${SAFE_IMG.test(file) ? `<div style="margin-top:10px;"><div class="small muted">Signed form</div><img src="${file}" alt="Signed consent form" style="max-height:260px; border-radius:8px;" /></div>` : SAFE_PDF.test(file) ? `<p class="small muted">Signed PDF stored (${Math.round(file.length * 0.75 / 1024)} KB).</p>` : ""}
+      ${!sig && !file ? `<p class="st-overdue small">No signature or signed form on file.</p>` : ""}
+      <div class="row" style="margin-top:10px;"><button class="sm ghost" onclick="openChildForm('${c.id}', true)">Record new consent</button></div>
+      ${c.history.length ? `<h4 style="margin-top:14px;">Changes</h4>${c.history.map(h => `<div class="small">${fmtDate(h.date)} · ${esc(h.text)}</div>`).join("")}` : ""}
+    </div>
+    <div class="card"><h3>Photo timeline</h3><p class="small muted">Photos are resized and stored encrypted with the record.</p>
+      <div class="photo-grid">${PHOTO_SLOTS.map(sl => { const im = safeImg(c.photos[sl]); return `<div class="photo"><div class="gold small" style="font-weight:800; margin-bottom:4px;">${sl}</div>${im ? `<img src="${im}" alt="${sl}" />` : `<div class="ph">No photo</div>`}
+        <label class="btn sm ghost" style="margin-top:6px; cursor:pointer;">${im ? "Replace" : "Add"}<input type="file" accept="image/*" class="hidden" onchange="addPhoto('${c.id}','${sl}',this)" /></label>${im ? ` <button class="sm ghost" onclick="delPhoto('${c.id}','${sl}')">Remove</button>` : ""}</div>`; }).join("")}</div></div>
+    <div class="card"><h3>Record status</h3>
+      <div class="row">${c.optedOut ? `<span class="badge b-grey">Opted out${c.optOutReason ? ": " + esc(c.optOutReason) : ""}</span> <button class="sm ok" onclick="toggleOptOut('${c.id}')">Re-activate</button>` : `<button class="sm ghost" onclick="toggleOptOut('${c.id}')">Mark opted out / moved</button>`}
+      <button class="sm danger" onclick="deleteChild('${c.id}')">Delete record permanently</button></div>
+      <p class="small muted" style="margin-top:8px;">Under the DPDP Act a parent may ask for the record to be corrected or erased. Deleting removes it from this device; older backups still contain it until they are replaced.</p></div>`;
+}
+window.addPhoto = async (cid, slot, input) => { const f = input.files?.[0]; if (!f) return; try { const c = getChild(cid); c.photos[slot] = await compressImage(f, 900, 0.75); save(c, `Added ${slot} photo`); toast("Photo saved"); } catch (e) { toast("Could not read that image. Try a JPG or PNG.", true); } renderApp(); };
+window.delPhoto = (cid, slot) => { const c = getChild(cid); delete c.photos[slot]; save(c, `Removed ${slot} photo`); renderApp(); };
+window.toggleOptOut = cid => {
+  const c = getChild(cid), out = !c.optedOut;
+  openDialog({ title: out ? "Mark as opted out?" : "Re-activate record?", body: out ? `<p>${esc(c.name)} will no longer appear in clinic alerts.</p><label class="f" for="ooR">Reason</label><input id="ooR" placeholder="Moved city / changed doctor" />` : `<p>${esc(c.name)} will appear in clinic alerts again.</p>`,
+    ok: out ? "Opt out" : "Re-activate", onOk: () => { c.optedOut = out; c.optOutReason = out ? $("ooR").value.trim() : ""; c.history.push({ date: todayISO(), text: out ? `Opted out${c.optOutReason ? ": " + c.optOutReason : ""}` : "Re-activated" }); save(c, out ? "Opted out" : "Re-activated"); renderApp(); } });
+};
+window.deleteChild = cid => {
+  const c = getChild(cid);
+  openDialog({ title: "Delete this record permanently?", body: `<p>All of ${esc(c.name)}'s data will be erased from this device. This cannot be undone.</p><label class="f" for="delName">Type the child's name to confirm</label><input id="delName" autocomplete="off" />`, ok: "Delete permanently", danger: true,
+    onOk: () => { if ($("delName").value.trim() !== c.name.trim()) { dlgErr("The name doesn't match."); return false; } state.children = state.children.filter(x => x.id !== cid); audit("Deleted record", c); persist(); go("home", null); toast("Record deleted"); } });
+};
+
+/* ---------- Report & parent card (print) ---------- */
+function reportHTML(c, kind) {
+  const s = state.settings, sum = childSummary(c);
+  const sched = scheduleFor(c).map(v => ({ v, d: doseInfo(c, v), rec: c.doses[v.id] }));
+  const growth = [...c.growth].sort((a, b) => a.date.localeCompare(b.date));
+  const last = growth[growth.length - 1], a = last ? assess(c, last) : null;
+  const head = `<div style="display:flex; justify-content:space-between; gap:12px; border-bottom:2px solid #1F2617; padding-bottom:8px; margin-bottom:10px;">${letterhead(true)}<div class="small" style="text-align:right;">Printed ${fmtDate(todayISO())}</div></div>
+    <p><b>${esc(c.name)}</b> · ${c.sex === "F" ? "Girl" : c.sex === "M" ? "Boy" : ""} · Born ${fmtDate(c.dob)} (${ageText(c.dob)})${Number(c.gaWeeks) < 37 ? ` · ${esc(c.gaWeeks)} weeks' gestation` : ""} · ${esc(c.relation)}: ${esc(c.parentName)}</p>`;
+  const expected = new Set(scheduleFor(c).map(v => v.id));
+  const vaxTable = `<table><thead><tr><th>Age</th><th>Vaccine</th><th>Type</th><th>Due</th><th>Given</th><th>Brand / batch</th></tr></thead><tbody>${displaySchedule(c).map(v => { const rec = c.doses[v.id], d = doseInfo(c, v), chosen = expected.has(v.id); return `<tr${v.uip ? ' style="background:#FFF4CC;"' : ""}><td>${esc(v.label)}</td><td>${v.uip ? "<b>" + esc(v.name) + "</b>" : esc(v.name)}</td><td>${v.uip ? "Govt (UIP)" : "IAP advised"}</td><td>${fmtDate(d.due)}</td><td>${rec?.date ? fmtDate(rec.date) : rec?.skip ? "Not required" : !chosen ? "Not chosen" : d.key === "missed" ? "Not given" : ""}</td><td>${esc([rec?.brand, rec?.batch].filter(Boolean).join(" / "))}</td></tr>`; }).join("")}
+    ${c.otherDoses.map(o => `<tr><td>Other</td><td>${esc(o.name)}</td><td></td><td></td><td>${fmtDate(o.date)}</td><td>${esc([o.brand, o.batch].filter(Boolean).join(" / "))}</td></tr>`).join("")}</tbody></table><p class="small">Shaded rows: Government Universal Immunization Programme (UIP) vaccines. Others: additional vaccines advised by the Indian Academy of Pediatrics.</p>`;
+  if (kind === "card") return `${head}<h3>Immunisation card · ${c.schedule === "UIP" ? "Government UIP" : "IAP schedule"}</h3>${vaxTable}<p class="small" style="margin-top:8px;">Please bring this card to every visit.</p>`;
+  const next = sched.filter(x => ["due", "overdue", "upcoming"].includes(x.d.key)).sort((p, q) => p.d.due.localeCompare(q.d.due)).slice(0, 5);
+  return `${head}
+    <h3>Summary</h3><p>Status: <b>${sum.label}</b>${sum.reasons.length ? " — " + sum.reasons.map(esc).join("; ") : ""}</p>
+    <p>Next vaccines: ${next.length ? next.map(x => `${esc(x.v.name)} (${fmtDate(x.d.due)})`).join("; ") : "none pending"}</p>
+    <h3>Growth</h3>${last ? `<p>Latest ${fmtDate(last.date)}: ${last.wt ?? "—"} kg, ${last.ht ?? "—"} cm${last.hc ? ", HC " + last.hc + " cm" : ""}${a.bmi ? ", BMI " + a.bmi.toFixed(1) : ""} · ${esc(a.ref)}: weight ${fmtC(a.wz)}th, height ${fmtC(a.hz)}th centile${a.flags.length ? " · " + a.flags.map(esc).join("; ") : ""}</p>` : "<p>No measurements.</p>"}
+    ${sexN(c) && growth.length ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div class="fig">${growthSVG(c, "wt", ageDays(c.dob) / MO <= 60 ? "WHO" : "IAP")}</div><div class="fig">${growthSVG(c, "ht", ageDays(c.dob) / MO <= 60 ? "WHO" : "IAP")}</div></div>` : ""}
+    <h3>Development</h3>${(() => { const ds = devStatus(c); if (!ds.latest) return "<p>No milestone assessment recorded.</p>"; return `<p>Assessed ${fmtDate(ds.latest.date)} at ${ds.latest.ageM.toFixed(1)} months: ${DOMAINS.filter(d => ds.latest.da[d.k] != null).map(d => `${d.short} ${ds.latest.da[d.k]} m${dq(ds.latest.da[d.k], ds.latest.ageM) != null ? " (DQ " + dq(ds.latest.da[d.k], ds.latest.ageM) + ")" : ""}`).join("; ")}.${ds.any ? " Red flags: " + [...ds.other, ...ds.flags.map(m => m.t)].map(esc).join("; ") + "." : ""}</p><div class="fig">${devProfileSVG(c, ds.latest)}</div>`; })()}
+    ${c.visits.length ? `<h3>Recent visits</h3>${[...c.visits].sort((p, q) => q.date.localeCompare(p.date)).slice(0, 3).map(v => `<p><b>${fmtDate(v.date)}</b> ${esc(v.reason)}: ${esc(v.notes)}${v.advice ? " Advice: " + esc(v.advice) : ""}</p>`).join("")}` : ""}
+    <div class="pb"></div><h3>Immunisation record</h3>${vaxTable}
+    <p style="margin-top:30px;">Signature: ______________________ ${esc(s.doctorName)}</p>`;
+}
+function tabReport(c) {
+  $("tabPanel").innerHTML = `
+    <div class="card"><div class="spread"><h3>Print</h3><div class="row"><button onclick="printDoc('${c.id}','report')">Print visit report</button><button class="ghost" onclick="printDoc('${c.id}','card')">Print immunisation card</button></div></div>
+      <p class="small muted">Choose "Save as PDF" in the print dialog for a PDF. Printing doesn't work inside some preview windows; open the app file directly in Chrome or Safari.</p></div>
+    <div class="card" style="background:#fff; color:#111;"><div style="color:#111;" class="report-preview">${reportHTML(c, "report")}</div></div>`;
+  document.querySelectorAll(".report-preview h2, .report-preview h3").forEach(h => h.style.color = "#1F2617");
+  document.querySelectorAll(".report-preview table").forEach(t => { t.className = "t"; t.style.color = "#111"; });
+}
+window.printDoc = (cid, kind) => { const c = getChild(cid); $("printArea").innerHTML = reportHTML(c, kind); audit(kind === "card" ? "Printed immunisation card" : "Printed report", c); persist(); try { window.print(); } catch (e) {} setTimeout(() => { $("printArea").innerHTML = ""; }, 1000); };
+
+/* ---------- Messages ---------- */
+window.openMessage = cid => {
+  const c = getChild(cid), s = state.settings;
+  const sched = scheduleFor(c).map(v => ({ v, d: doseInfo(c, v) })).filter(x => ["due", "overdue", "upcoming"].includes(x.d.key)).sort((a, b) => a.d.due.localeCompare(b.d.due));
+  const nx = sched[0];
+  const sign = `\n\n— ${s.doctorName || "Your pediatrician"}${s.degrees ? ", " + s.degrees : ""}${s.clinicName ? "\n" + s.clinicName : ""}${s.clinicPhone ? " · " + s.clinicPhone : ""}`;
+  const first = c.name.split(" ")[0];
+  const T = {
+    vax: nx ? `Hello ${c.parentName || ""}, this is a reminder that ${first}'s ${nx.v.name} vaccine is due on ${fmtDate(nx.d.due)}. Please call to book a visit.${sign}` : `Hello ${c.parentName || ""}, ${first}'s vaccines are up to date. See you at the next check-up.${sign}`,
+    visit: `Hello ${c.parentName || ""}, ${first}'s next check-up is due. Please call to book a convenient time.${sign}`,
+    bday: `Happy birthday, ${first}! Wishing you a healthy and happy year ahead.${sign}`,
+    custom: `Hello ${c.parentName || ""},${sign}`
+  };
+  const wa = waNumber(c.phone);
+  openDialog({
+    title: `Message ${c.parentName || "parent"}`,
+    body: `<div class="row fg">${[["vax", "Vaccine reminder"], ["visit", "Check-up"], ["bday", "Birthday"], ["custom", "Blank"]].map(([k, l]) => `<button type="button" class="chip" data-t="${k}">${l}</button>`).join("")}</div>
+      <textarea id="mText" style="min-height:140px;">${esc(T.vax)}</textarea>
+      <p class="small muted">Keep health details out of messages. Messages open in WhatsApp / SMS on this device; nothing is sent automatically.</p>
+      <div class="row">${wa ? `<a class="btn" id="mWa" target="_blank" rel="noopener">Open WhatsApp</a><a class="btn ghost" id="mSms">SMS</a>` : `<span class="st-overdue small">No phone number on file.</span>`}${c.email ? `<a class="btn ghost" id="mMail">Email</a>` : ""}</div>
+      ${wa ? `<div class="small muted" style="margin-top:6px;">Phone: +${esc(wa)}</div>` : ""}`,
+    ok: "Done", cancel: "",
+    onOk: () => true
+  });
+  const ta = $("mText");
+  const upd = () => {
+    const t = ta.value;
+    if ($("mWa")) $("mWa").href = `https://wa.me/${wa}?text=${encodeURIComponent(t)}`;
+    if ($("mSms")) $("mSms").href = `sms:+${wa}?body=${encodeURIComponent(t)}`;
+    if ($("mMail")) $("mMail").href = `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent((s.clinicName || "Clinic") + " – " + c.name)}&body=${encodeURIComponent(t)}`;
+  };
+  document.querySelectorAll("#dlgBody .chip").forEach(b => b.onclick = () => { ta.value = T[b.dataset.t]; upd(); });
+  ta.oninput = upd; upd();
+  const log = ch => () => { c.messages.push({ date: todayISO(), text: ta.value.split("\n\n—")[0], ch }); save(c, `Message prepared (${ch})`); };
+  if ($("mWa")) $("mWa").addEventListener("click", log("wa"));
+  if ($("mSms")) $("mSms").addEventListener("click", log("sms"));
+  if ($("mMail")) $("mMail").addEventListener("click", log("email"));
+};
+
+/* =====================================================================
+   10. ENROL / EDIT CHILD (with consent)
+   ===================================================================== */
+let sigInk = false, pendingFile = "";
+window.openChildForm = (cid, consentOnly) => {
+  const c = cid ? getChild(cid) : null, isNew = !c, needConsent = isNew || consentOnly;
+  const v = c || { sex: "", gaWeeks: 40, schedule: "IAP", relation: "Mother", jeEndemic: state.settings.jeDefault };
+  sigInk = false; pendingFile = "";
+  $("childBox").innerHTML = `
+    <h2>${isNew ? "Enroll child" : consentOnly ? "Record new consent" : "Edit " + esc(c.name)}</h2>
+    <div class="${consentOnly ? "hidden" : ""}">
+      <div class="grid2">
+        <div class="fg"><label class="f" for="fName">Child's full name</label><input id="fName" value="${esc(v.name || "")}" /></div>
+        <div class="fg"><label class="f" for="fSex">Sex</label><select id="fSex"><option value="">Select</option><option value="F" ${v.sex === "F" ? "selected" : ""}>Girl</option><option value="M" ${v.sex === "M" ? "selected" : ""}>Boy</option></select></div>
+        <div class="fg"><label class="f" for="fDob">Date of birth</label><input type="date" id="fDob" max="${todayISO()}" value="${esc(v.dob || "")}" /></div>
+        <div class="fg"><label class="f" for="fGa">Gestation at birth (weeks)</label><input type="number" id="fGa" min="22" max="44" value="${esc(v.gaWeeks ?? 40)}" /></div>
+        <div class="fg"><label class="f" for="fBw">Birth weight (kg)</label><input type="number" step="0.01" id="fBw" value="${esc(v.birthWt ?? "")}" /></div>
+        <div class="fg"><label class="f" for="fSched">Vaccine schedule</label><select id="fSched" ${isNew ? "" : "disabled"}><option value="IAP" ${v.schedule === "IAP" ? "selected" : ""}>Full IAP schedule (ACVIP 2023)</option><option value="UIP" ${v.schedule === "UIP" ? "selected" : ""}>Government UIP only</option></select>${isNew ? "" : `<div class="small muted">Change from the Vaccines tab.</div>`}</div>
+      </div>
+      <label class="check fg"><input type="checkbox" id="fJe" ${v.jeEndemic ? "checked" : ""}/> <span>Lives in a JE-endemic district (adds JE doses to the UIP schedule)</span></label>
+      <div class="grid2">
+        <div class="fg"><label class="f" for="fParent">Parent / guardian name</label><input id="fParent" value="${esc(v.parentName || "")}" /></div>
+        <div class="fg"><label class="f" for="fRel">Relation</label><select id="fRel">${["Mother", "Father", "Guardian"].map(x => `<option ${v.relation === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+        <div class="fg"><label class="f" for="fPhone">Mobile (WhatsApp)</label><input type="tel" id="fPhone" value="${esc(v.phone || "")}" placeholder="10-digit mobile" /></div>
+        <div class="fg"><label class="f" for="fEmail">Email (optional)</label><input type="email" id="fEmail" value="${esc(v.email || "")}" /></div>
+        <div class="fg"><label class="f" for="fFh">Father's height (cm)</label><input type="number" id="fFh" value="${esc(v.fatherHt || "")}" /></div>
+        <div class="fg"><label class="f" for="fMh">Mother's height (cm)</label><input type="number" id="fMh" value="${esc(v.motherHt || "")}" /></div>
+      </div>
+    </div>
+    ${needConsent ? `
+    <div class="card flat">
+      <h3>Consent</h3>
+      ${consentOnly ? `<div class="fg"><label class="f" for="fSched2">Schedule chosen</label><select id="fSched2"><option value="IAP" ${c.schedule === "IAP" ? "selected" : ""}>Full IAP schedule</option><option value="UIP" ${c.schedule === "UIP" ? "selected" : ""}>Government UIP only</option></select></div>` : ""}
+      <label class="check fg"><input type="checkbox" id="fC1" /> <span>The doctor has explained the IAP and Government (UIP) immunisation schedules, their benefits, and the risks of not taking recommended vaccines. I have chosen the schedule above voluntarily.</span></label>
+      <label class="check fg"><input type="checkbox" id="fC2" /> <span>I consent to the clinic recording my child's health information (vaccines, growth, development, visits, photos) on the clinic's device for my child's care. It will not be shared without my permission, and I can ask for it to be corrected or deleted.</span></label>
+      <div class="fg"><label class="f" for="fSignedBy">Signed by</label><input id="fSignedBy" value="${esc(v.parentName || "")}" /></div>
+      <label class="f">Signature</label><canvas id="sigPad" class="sig" width="560" height="160"></canvas>
+      <div class="row" style="margin:6px 0 10px;"><button type="button" class="sm ghost" onclick="clearSig()">Clear signature</button></div>
+      <label class="f" for="fFile">Or upload the signed paper form (photo, or PDF up to 1.5 MB)</label><input type="file" id="fFile" accept="image/*,application/pdf,.pdf" /><div class="small muted" id="fFileSt"></div>
+    </div>` : ""}
+    <div class="err" id="fErr"></div>
+    <div class="row-end"><button class="ghost" onclick="closeChildForm()">Cancel</button><button onclick="saveChildForm(${c ? `'${c.id}'` : "null"}, ${!!consentOnly})">${isNew ? "Enroll" : "Save"}</button></div>`;
+  $("childModal").classList.add("open");
+  if (needConsent) {
+    initSig();
+    $("fFile").onchange = async () => {
+      const f = $("fFile").files?.[0]; pendingFile = ""; $("fFileSt").textContent = ""; if (!f) return;
+      try {
+        if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) { if (f.size > 1.5e6) { $("fFile").value = ""; $("fFileSt").textContent = "PDF is over 1.5 MB; upload a photo instead."; return; } pendingFile = (await readAsDataURL(f)).replace(/^data:[^;]*;/, "data:application/pdf;"); }
+        else pendingFile = await compressImage(f, 1400, 0.72);
+        $("fFileSt").textContent = "Attached: " + f.name;
+      } catch (e) { $("fFile").value = ""; $("fFileSt").textContent = "Could not read that file. Try a JPG or PNG."; }
+    };
+  }
+  (consentOnly ? $("fC1") : $("fName")).focus();
+};
+window.closeChildForm = () => { $("childModal").classList.remove("open"); $("childBox").innerHTML = ""; };
+function initSig() {
+  const cv = $("sigPad"), ctx = cv.getContext("2d"); let down = false;
+  ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111";
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { e.preventDefault(); down = true; cv.setPointerCapture?.(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); };
+  cv.onpointermove = e => { if (!down) return; e.preventDefault(); const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); sigInk = true; };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+}
+window.clearSig = () => { const cv = $("sigPad"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); sigInk = false; };
+window.saveChildForm = (cid, consentOnly) => {
+  const err = m => { $("fErr").textContent = m; };
+  const c = cid ? getChild(cid) : null, isNew = !c;
+  if (!consentOnly) {
+    const name = $("fName").value.trim(), dob = $("fDob").value, ga = Number($("fGa").value), phone = $("fPhone").value.trim(), email = $("fEmail").value.trim();
+    if (!name) return err("Enter the child's name.");
+    if (!$("fSex").value) return err("Select the child's sex (needed for growth charts).");
+    if (!isISO(dob) || dob > todayISO()) return err("Enter a valid date of birth (not in the future).");
+    if (ageDays(dob) > 18 * 366) return err("This card covers children up to 18 years.");
+    if (!(ga >= 22 && ga <= 44)) return err("Gestation should be 22–44 weeks.");
+    if (phone && waNumber(phone).length < 11) return err("Mobile number looks too short.");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("Email address doesn't look right.");
+    const fh = $("fFh").value, mh = $("fMh").value;
+    if ((fh && !(fh >= 120 && fh <= 220)) || (mh && !(mh >= 120 && mh <= 220))) return err("Parent heights should be 120–220 cm.");
+    if (!isNew && dob !== c.dob && Object.keys(c.doses).length) { /* allowed, but note it */ c.history.push({ date: todayISO(), text: `Date of birth corrected from ${c.dob} to ${dob}` }); }
+    var fields = { name, sex: $("fSex").value, dob, gaWeeks: ga, birthWt: $("fBw").value === "" ? "" : Number($("fBw").value), jeEndemic: $("fJe").checked, parentName: $("fParent").value.trim(), relation: $("fRel").value, phone, email, fatherHt: fh === "" ? "" : Number(fh), motherHt: mh === "" ? "" : Number(mh) };
+  }
+  let consent = null;
+  if (isNew || consentOnly) {
+    if (!$("fC1").checked || !$("fC2").checked) return err("Both consent statements must be ticked.");
+    if (!sigInk && !pendingFile) return err("Add a signature or upload the signed form.");
+    consent = { date: todayISO(), schedule: consentOnly ? $("fSched2").value : $("fSched").value, dataConsent: true, signedBy: $("fSignedBy").value.trim(), signature: sigInk ? $("sigPad").toDataURL("image/png") : "", file: pendingFile };
+  }
+  if (isNew) {
+    const child = normalizeChild({ ...fields, schedule: $("fSched").value, consent, messages: [] });
+    state.children.push(child);
+    save(child, "Enrolled");
+    closeChildForm(); go("child", child.id, "summary"); toast(`${child.name} enrolled`);
+    return;
+  }
+  if (fields) Object.assign(c, fields);
+  if (consent) { if (c.consent?.date) c.history.push({ date: todayISO(), text: `New consent recorded (previous ${c.consent.date})` }); c.consent = consent; if (consent.schedule !== c.schedule) { c.history.push({ date: todayISO(), text: `Schedule changed ${c.schedule} → ${consent.schedule}` }); c.schedule = consent.schedule; } }
+  save(c, consentOnly ? "Recorded consent" : "Edited details");
+  closeChildForm(); renderApp(); toast("Saved");
+};
+
+/* =====================================================================
+   11. PARENT VIEW (admin hands the device over; exit needs password)
+   ===================================================================== */
+window.openParentView = cid => {
+  ui.parentChildId = cid; audit("Shown to parent", getChild(cid)); persist();
+  $("appView").classList.add("hidden"); $("parentView").classList.remove("hidden");
+  renderParent();
+};
+function renderParent() {
+  const c = getChild(ui.parentChildId); if (!c) return;
+  const sched = scheduleFor(c).map(v => ({ v, d: doseInfo(c, v) }));
+  const next = sched.filter(x => ["due", "overdue", "upcoming"].includes(x.d.key)).sort((a, b) => a.d.due.localeCompare(b.d.due)).slice(0, 3);
+  const given = sched.filter(x => x.d.key === "given").length, applicable = sched.filter(x => !["notreq", "missed"].includes(x.d.key)).length;
+  const ds = devStatus(c), age = Math.max(0, ds.age);
+  const todo = ds.inRange ? MS.filter(m => !c.ms[m.id]?.date && m.med <= age + 4 && m.med >= age - 9) : [];
+  const last = [...c.growth].sort((a, b) => a.date.localeCompare(b.date)).pop(), a = last ? assess(c, last) : null;
+  const first = esc(c.name.split(" ")[0]);
+  $("parentView").innerHTML = `<div class="parent">
+    <div class="spread" style="margin-bottom:10px;"><span class="row">${logoImg(36)}<span class="muted small">${esc(state.settings.clinicName || "Your clinic")}</span></span><button class="sm ghost" onclick="exitParentView()">🔒 Return to clinic</button></div>
+    <div class="hero"><h2 style="margin:0;">${esc(c.name)}</h2><div class="muted">${ageText(c.dob)} old</div></div>
+    <div class="card"><h3>Vaccines</h3><p>${given} of ${applicable} doses done.</p>${next.length ? next.map(x => `<div class="spread" style="padding:4px 0;"><span class="${x.v.uip ? "uip" : ""}">${esc(x.v.name)}</span><span class="st-${x.d.key}">${fmtDate(x.d.due)}</span></div>`).join("") : "<p>All done for now. Well done!</p>"}
+      <p class="small muted" style="margin-top:6px;"><span class="uip">Gold</span> = government programme vaccine.</p></div>
+    ${last ? `<div class="card"><h3>Growth</h3><p>${fmtDate(last.date)}: ${last.wt ? last.wt + " kg" : ""}${last.ht ? ", " + last.ht + " cm" : ""}</p>${a.wz != null ? `<p class="muted">Weight is around the ${fmtC(a.wz)}th centile and height around the ${fmtC(a.hz)}th centile for age. Your doctor will explain what this means.</p>` : ""}${sexN(c) ? `<div class="fig">${growthSVG(c, "ht", ageDays(c.dob) / MO <= 60 ? "WHO" : "IAP")}</div>` : ""}</div>` : ""}
+    ${ds.latest ? `<div class="card"><h3>Development</h3><p class="muted small">Each bar shows the age level ${first} has reached in that area. The dashed line is ${first}'s age.</p><div class="fig">${devProfileSVG(c, ds.latest)}</div>${ds.checks.length > 1 ? `<div class="fig" style="margin-top:8px;">${devProgressSVG(c)}</div>` : ""}</div>` : ""}
+    ${todo.length ? `<div class="card" id="pDev"><h3>What can ${first} do now?</h3><p class="muted small">Tick Yes or Not yet. There are no wrong answers; every child grows at their own pace.</p>
+      ${todo.map(m => `<div class="ms-item"><span class="dom" style="background:${DOM[m.d].color}; color:#fff;">${m.med}m</span><span>${esc(m.t)}</span><span class="yn" data-id="${m.id}"><button type="button" onclick="ynSet(this,1)">Yes</button><button type="button" onclick="ynSet(this,0)">Not yet</button></span></div>`).join("")}
+      <label class="check" style="margin-top:10px;"><input type="checkbox" id="pdReg"/> <span>${first} has stopped doing something they used to do</span></label>
+      <div class="err" id="pErr"></div><button style="width:100%; margin-top:10px;" onclick="submitParentDev()">Send to doctor</button></div>` : ""}
+    ${c.messages.length ? `<div class="card"><h3>From your doctor</h3>${[...c.messages].reverse().slice(0, 3).map(m => `<p class="small">${fmtDate(m.date)} · ${esc(m.text)}</p>`).join("")}</div>` : ""}
+  </div>`;
+}
+window.submitParentDev = () => {
+  const c = getChild(ui.parentChildId), t = readMsToggles($("pDev")), date = todayISO();
+  if (!Object.values(t).some(v => v !== null)) { $("pErr").textContent = "Please answer at least one question."; return; }
+  Object.entries(t).forEach(([id, v]) => { if (v === 1 && !c.ms[id]?.date) { c.ms[id] = { date, by: "parent" }; delete c.msNo[id]; } if (v === 0 && !c.ms[id]) c.msNo[id] = date; });
+  c.devChecks.push(makeSnapshot(c, date, { by: "parent", regression: $("pdReg").checked, notes: "" }));
+  save(c, "Parent recorded milestones"); toast("Thank you! Sent to the doctor."); renderParent();
+};
+window.exitParentView = () => {
+  openDialog({ title: "Return to clinic", body: `<label class="f" for="xPw">Administrator password</label><input type="password" id="xPw" autocomplete="current-password" />`, ok: "Unlock",
+    onOk: async () => { if (!(await verifyPassword($("xPw").value))) { dlgErr("Incorrect password."); $("xPw").value = ""; return false; }
+      $("parentView").classList.add("hidden"); $("parentView").innerHTML = ""; $("appView").classList.remove("hidden"); const id = ui.parentChildId; ui.parentChildId = null; go("child", id); } });
+};
+
+/* =====================================================================
+   12. SETTINGS, BACKUP, AUDIT
+   ===================================================================== */
+function renderSettings() {
+  const s = state.settings;
+  $("main").innerHTML = `
+    <h2>Settings</h2>
+    <div class="card"><h3>Clinic &amp; doctor details</h3>
+      <p class="muted small">These appear on the dashboard, printed reports, immunisation cards and messages to parents.</p>
+      <div class="grid2">
+        <div class="fg"><label class="f" for="stClinic">Clinic / hospital name</label><input id="stClinic" value="${esc(s.clinicName)}" /></div>
+        <div class="fg"><label class="f" for="stDoc">Doctor's name</label><input id="stDoc" value="${esc(s.doctorName)}" placeholder="Dr. …" /></div>
+        <div class="fg"><label class="f" for="stDeg">Degrees / qualifications</label><input id="stDeg" value="${esc(s.degrees)}" placeholder="MBBS, MD (Paediatrics), DCH" /></div>
+        <div class="fg"><label class="f" for="stReg">Medical council registration no.</label><input id="stReg" value="${esc(s.regNo)}" /></div>
+        <div class="fg"><label class="f" for="stPhone">Clinic phone</label><input id="stPhone" type="tel" value="${esc(s.clinicPhone)}" /></div>
+        <div class="fg"><label class="f" for="stEmail">Clinic email</label><input id="stEmail" type="email" value="${esc(s.clinicEmail)}" /></div>
+      </div>
+      <div class="fg"><label class="f" for="stAddr">Address</label><textarea id="stAddr" style="min-height:64px;">${esc(s.address)}</textarea></div>
+      <div class="fg"><label class="f">Logo</label><div class="row">${logoImg(56) || `<span class="muted small">No logo</span>`}
+        <label class="btn ghost sm" style="cursor:pointer;">${s.logo ? "Replace logo" : "Upload logo"}<input type="file" accept="image/*" class="hidden" onchange="uploadLogo(this)" /></label>${s.logo ? `<button class="ghost sm" onclick="removeLogo()">Remove</button>` : ""}</div></div>
+      <div class="grid2">
+        <div class="fg"><label class="f" for="stLock">Auto-lock after (minutes idle)</label><select id="stLock">${[1, 2, 5, 10, 15].map(m => `<option ${Number(s.autoLockMin) === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+      </div>
+      <label class="check fg"><input type="checkbox" id="stJe" ${s.jeDefault ? "checked" : ""}/> <span>Clinic is in a JE-endemic district (default for new children)</span></label>
+      <div class="row-end"><button onclick="saveSettings()">Save details</button></div>
+      <h4 style="margin-top:14px;">Letterhead preview</h4>
+      <div style="background:#fff; color:#111; border-radius:12px; padding:14px;">${letterhead(true)}</div></div>
+    <div class="card"><h3>Administrator password</h3><p class="muted">Changing it re-encrypts all records. Backups made earlier still need the old password.</p><button class="ghost" onclick="changePassword()">Change password</button></div>
+    <div class="card"><h3>Encrypted backup</h3>
+      <p class="muted">Records live only in this browser on this device. If the browser data is cleared or the device is lost, they are gone. Download a backup regularly and keep it on a pen drive or your own cloud drive. The file is encrypted with the administrator password.</p>
+      <p class="small">Last backup: ${state.lastBackup ? fmtDate(state.lastBackup.slice(0, 10)) : "never"}</p>
+      <div class="row"><button onclick="downloadBackup()">Download encrypted backup</button><label class="btn ghost" style="cursor:pointer;">Restore from backup<input type="file" accept=".ppcbackup,application/json,.json" class="hidden" onchange="restoreBackup(this)" /></label></div></div>
+    <div class="card"><h3>Data</h3><div class="row">
+      ${state.children.some(c => c.sample) ? `<button class="ghost" onclick="removeSamples()">Remove sample children</button>` : ""}
+      <button class="danger" onclick="eraseAll()">Erase all records on this device</button></div></div>
+    <div class="card"><h3>Access log</h3><p class="small muted">Who-did-what record kept inside the encrypted data (last 1000 actions).</p>
+      <div class="tbl-wrap" style="max-height:320px; overflow-y:auto;"><table class="t"><thead><tr><th>Time</th><th>Action</th><th>Child</th></tr></thead><tbody>${state.audit.slice(0, 200).map(x => `<tr><td class="num">${esc(new Date(x.t).toLocaleString("en-IN"))}</td><td>${esc(x.a)}</td><td>${esc(x.c)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="card flat"><h3>About the data</h3><p class="small muted">Vaccines: IAP ACVIP 2023 and the MoHFW National Immunization Schedule. Growth: WHO Child Growth Standards (0–5 y) and IAP 2015 growth charts (5–18 y, Khadilkar et al., Indian Pediatr 2015;52:47-55). Development items adapted from CDC "Learn the Signs. Act Early." (2022). This tool supports, and does not replace, clinical judgement.</p></div>`;
+}
+window.saveSettings = () => {
+  Object.assign(state.settings, { clinicName: $("stClinic").value.trim(), clinicPhone: $("stPhone").value.trim(), clinicEmail: $("stEmail").value.trim(), doctorName: $("stDoc").value.trim(), degrees: $("stDeg").value.trim(), regNo: $("stReg").value.trim(), address: $("stAddr").value.trim(), autoLockMin: Number($("stLock").value), jeDefault: $("stJe").checked });
+  audit("Changed settings"); persist(); renderApp(); toast("Settings saved");
+};
+window.uploadLogo = async input => {
+  const f = input.files?.[0]; if (!f) return;
+  try {
+    const url = URL.createObjectURL(f), img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const sc = Math.min(1, 400 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    state.settings.logo = cv.toDataURL("image/png"); audit("Updated logo"); persist(); renderApp(); toast("Logo saved");
+  } catch (e) { toast("Could not read that image. Try a PNG or JPG.", true); }
+};
+window.removeLogo = () => { state.settings.logo = ""; audit("Removed logo"); persist(); renderApp(); };
+window.changePassword = () => openDialog({
+  title: "Change administrator password",
+  body: `<div class="fg"><label class="f" for="cp0">Current password</label><input type="password" id="cp0" autocomplete="current-password" /></div><div class="fg"><label class="f" for="cp1">New password (10+ characters)</label><input type="password" id="cp1" autocomplete="new-password" /></div><div class="fg"><label class="f" for="cp2">Repeat new password</label><input type="password" id="cp2" autocomplete="new-password" /></div>`,
+  ok: "Change",
+  onOk: async () => {
+    if (!(await verifyPassword($("cp0").value))) { dlgErr("Current password is incorrect."); return false; }
+    const p1 = $("cp1").value; if (p1.length < 10) { dlgErr("Use at least 10 characters."); return false; } if (p1 !== $("cp2").value) { dlgErr("New passwords don't match."); return false; }
+    await saveChain;
+    vaultSalt = crypto.getRandomValues(new Uint8Array(16)); vaultKey = await deriveKey(p1, vaultSalt); await makeVerifier();
+    audit("Changed administrator password"); await persist(); toast("Password changed. Download a fresh backup.");
+  }
+});
+async function saveFile(name, text, mime) {
+  try {
+    const dl = window.claude?.use ? await Promise.race([window.claude.use("downloads"), new Promise(r => setTimeout(() => r(null), 1500))]) : null;
+    if (dl) { await dl.save({ filename: name, data: new Blob([text], { type: mime }) }); return true; }
+  } catch (e) { /* fall through */ }
+  try {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); return true;
+  } catch (e) { return false; }
+}
+window.downloadBackup = async () => {
+  await saveChain;
+  state.lastBackup = new Date().toISOString(); audit("Downloaded encrypted backup");
+  const rec = await encryptState(vaultKey, vaultSalt);
+  const out = JSON.stringify({ format: "pediatric-progress-card-backup", v: 2, iter: rec.iter, salt: b64(rec.salt), iv: b64(rec.iv), ct: b64(rec.ct), createdAt: new Date().toISOString() });
+  const ok = await saveFile(`progress-card-backup-${todayISO()}.ppcbackup`, out, "application/json");
+  persist(); renderApp();
+  toast(ok ? "Encrypted backup saved. Keep it safe; it needs the current password." : "This viewer blocked the download. Open the app file directly in a browser to back up.", !ok);
+};
+window.restoreBackup = async input => {
+  const f = input.files?.[0]; input.value = ""; if (!f) return;
+  let b; try { b = JSON.parse(await f.text()); } catch (e) { return toast("That is not a backup file.", true); }
+  if (b?.format !== "pediatric-progress-card-backup") return toast("That is not a progress card backup.", true);
+  openDialog({ title: "Restore backup?", body: `<p>This replaces all records on this device with the backup from ${esc(fmtDate(String(b.createdAt || "").slice(0, 10)))}.</p><label class="f" for="rbPw">Password that was in use when the backup was made</label><input type="password" id="rbPw" />`, ok: "Restore", danger: true,
+    onOk: async () => {
+      try {
+        const k = await deriveKey($("rbPw").value, unb64(b.salt), b.iter || ITER);
+        const data = JSON.parse(TD.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(b.iv) }, k, unb64(b.ct))));
+        if (!Array.isArray(data?.children)) throw new Error("bad");
+        state = { ...newState(false), ...data, settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) }, children: data.children.map(normalizeChild), audit: data.audit || [] };
+        audit("Restored backup"); await persist(); go("home", null); toast("Backup restored. The current password still applies.");
+      } catch (e) { dlgErr("Could not open the backup with that password."); return false; }
+    } });
+};
+window.removeSamples = () => openDialog({ title: "Remove sample children?", ok: "Remove", danger: true, onOk: () => { state.children = state.children.filter(c => !c.sample); audit("Removed sample children"); persist(); go("home", null); } });
+window.eraseAll = () => openDialog({ title: "Erase all records?", body: `<p>Every child record, the password and the log will be deleted from this device. Backups are not affected.</p><label class="f" for="eaTxt">Type ERASE to confirm</label><input id="eaTxt" autocomplete="off" />`, ok: "Erase everything", danger: true,
+  onOk: async () => { if ($("eaTxt").value !== "ERASE") { dlgErr("Type ERASE in capitals."); return false; } await saveChain; state = null; vaultKey = null; try { await IDB.del("vault"); } catch (e) {} ["main", "plist"].forEach(id => $(id).innerHTML = ""); $("appView").classList.add("hidden"); $("authView").classList.remove("hidden"); renderSetup(); } });
+window.lockApp = lockApp;
+window.ui = ui;
+Object.defineProperty(window, "ui", { get: () => ui });
+window.renderChild = renderChild;
+window.renderSide = renderSide;
+
+boot();
+}
+</script>
+</body>
+</html>

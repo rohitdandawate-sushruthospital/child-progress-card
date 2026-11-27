@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2C3522" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Child Card" />
+<link rel="manifest" href="parent.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
+<title>My Child's Health Card</title>
+<style>
+/*
+  VOICE: calm clinical tool for a pediatrician's desk; dense but quiet.
+  IDEA: the child's health card the clinic hands over, kept in a locked drawer.
+  PICTURE: growth curves drawn against WHO / IAP centiles; the vaccine card.
+  COLOUR and TYPE: the clinic's own olive and marigold; system sans.
+  LAYOUT: patient list left, child card right; stacks under 860px.
+*/
+:root {
+  --bg: #2C3522; --card: #39442B; --card2: #323C26; --dark: #1F2617; --line: rgba(244,196,48,.28);
+  --gold: #F4C430; --ink: #FFFFFF; --muted: #CBD5BC; --ok: #5DBB63; --warn: #FF8A5C; --info: #8FD3E8; --grey: #8A9478;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 500 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif; overflow-x: clip; }
+h1, h2, h3, h4 { color: var(--gold); margin: 0 0 10px; line-height: 1.15; font-weight: 800; }
+h2 { font-size: 24px; } h3 { font-size: 18px; } h4 { font-size: 15px; }
+p { margin: 0 0 10px; }
+a { color: var(--gold); }
+.muted { color: var(--muted); font-size: 14px; }
+.small { font-size: 13px; }
+.gold { color: var(--gold); }
+.hidden { display: none !important; }
+
+button, .btn { font: inherit; font-weight: 700; font-size: 15px; border-radius: 10px; padding: 9px 14px; min-height: 40px; cursor: pointer;
+  background: var(--gold); color: #1A2012; border: 1px solid var(--gold); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; }
+button.ghost, .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button.ghost:hover, .btn.ghost:hover { border-color: var(--gold); }
+button.danger { background: var(--warn); border-color: var(--warn); color: #fff; }
+button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+button.sm, .btn.sm { padding: 5px 10px; min-height: 32px; font-size: 13px; border-radius: 8px; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--dark); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; }
+textarea { min-height: 80px; resize: vertical; }
+label.f { display: block; color: var(--gold); font-size: 14px; font-weight: 700; margin: 0 0 4px; }
+.fg { margin-bottom: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px 14px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row-end { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.spread { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: flex-start; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.check input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+.card.flat { background: var(--card2); }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+.b-ok { background: var(--ok); color: #fff; } .b-warn { background: var(--warn); color: #fff; } .b-grey { background: #5E6752; color: #fff; }
+.b-gold { background: var(--gold); color: #1A2012; } .b-info { background: #2F5D6B; color: #fff; } .b-line { border: 1px solid var(--line); color: var(--muted); }
+
+/* App chrome */
+.topbar { position: sticky; top: 0; z-index: 50; background: var(--dark); border-bottom: 2px solid var(--gold); padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.brand { font-weight: 800; color: var(--gold); font-size: 18px; line-height: 1.1; }
+.brand small { display: block; color: var(--muted); font-weight: 600; font-size: 12px; }
+.savestate { font-size: 12px; color: var(--muted); }
+.layout { display: grid; grid-template-columns: 320px minmax(0,1fr); min-height: calc(100vh - 62px); }
+.side { background: var(--dark); border-right: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.main { padding: 20px; max-width: 1240px; width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; min-height: 30px; font-size: 13px; }
+.chip.on { background: var(--gold); color: #1A2012; border-color: var(--gold); }
+.plist { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.pitem { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; color: var(--ink); width: 100%; display: block; font-weight: 500; }
+.pitem.on { border: 2px solid var(--gold); background: #465435; }
+.pitem .nm { color: var(--gold); font-weight: 800; }
+
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 4px; }
+.tab { background: var(--dark); color: var(--ink); border: 1px solid var(--line); white-space: nowrap; }
+.tab.on { background: var(--gold); color: #1A2012; border-color: var(--gold); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { background: var(--dark); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.stat .n { font-size: clamp(22px, 3vw, 30px); font-weight: 800; color: var(--gold); line-height: 1.1; }
+.stat .l { font-size: 13px; color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 8px 8px; text-align: left; vertical-align: top; }
+table.t th { color: var(--gold); font-size: 13px; white-space: nowrap; }
+table.t td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.grp td { background: var(--card2); color: var(--gold); font-weight: 800; font-size: 13px; }
+.st-given { color: var(--ok); font-weight: 700; } .st-overdue { color: var(--warn); font-weight: 800; } .st-due { color: var(--gold); font-weight: 800; }
+.st-upcoming { color: var(--muted); } .st-missed, .st-notreq, .st-waiting { color: var(--grey); }
+.uip { color: var(--gold); font-weight: 800; }
+.alist .a { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.alist .a:last-child { border-bottom: 0; }
+.alist .a:hover .who { text-decoration: underline; }
+
+.fig { background: #fff; border-radius: 12px; padding: 6px; }
+.fig svg { display: block; width: 100%; height: auto; }
+
+.ms-item { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.dom { font-size: 11px; font-weight: 800; border-radius: 6px; padding: 2px 0; text-align: center; color: #1A2012; }
+.dom-S { background: #F7A8B8; } .dom-L { background: #8FD3E8; } .dom-C { background: #C7B8F5; } .dom-M { background: #A8E6A1; }
+.yn { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.yn button { border: 0; border-radius: 0; background: transparent; color: var(--ink); min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.yn button.on-y { background: var(--ok); color: #fff; } .yn button.on-n { background: var(--warn); color: #fff; }
+
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.photo { background: var(--dark); border: 1px dashed var(--line); border-radius: 12px; padding: 8px; text-align: center; }
+.photo img, .photo .ph { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; }
+canvas.sig { background: #fff; border-radius: 10px; width: 100%; height: 140px; touch-action: none; display: block; }
+
+/* Auth */
+.auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.auth .box { max-width: 480px; width: 100%; }
+.lockmark { width: 56px; height: 56px; border-radius: 16px; background: var(--gold); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+
+/* Parent mode */
+.parent { max-width: 520px; margin: 0 auto; padding: 16px; }
+.parent .hero { background: var(--card); border: 2px solid var(--gold); border-radius: 20px; padding: 18px; margin-bottom: 14px; }
+
+/* Dialogs & toast */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 900; }
+.modal.open { display: flex; }
+.modal .box { background: var(--card); border: 2px solid var(--gold); border-radius: 16px; padding: 20px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; }
+#dialog { z-index: 950; } #dialog .box { max-width: 460px; }
+.err { color: #FFB199; font-size: 14px; min-height: 1.2em; margin: 6px 0; }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--dark); color: #fff; border: 2px solid var(--gold); border-radius: 12px; padding: 10px 16px; z-index: 1000; max-width: 92vw; display: none; }
+.toast.show { display: block; } .toast.bad { border-color: var(--warn); }
+.banner { background: #5a2a1c; border: 1px solid var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-bottom: 12px; }
+.note { background: var(--card2); border-left: 4px solid var(--gold); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+
+#printArea { display: none; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .plist { max-height: 260px; }
+}
+@media (max-width: 600px) {
+  .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+  .main { padding: 12px; }
+  table.t { font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) { .pitem, button { transition: background .12s, border-color .12s; } }
+
+@media print {
+  body { background: #fff !important; color: #111 !important; font-size: 12px; }
+  #authView, #appView, #parentView, .modal, .toast { display: none !important; }
+  #printArea { display: block !important; }
+  #printArea h1, #printArea h2, #printArea h3 { color: #1F2617 !important; }
+  #printArea table { width: 100%; border-collapse: collapse; }
+  #printArea th, #printArea td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+  #printArea .pb { page-break-before: always; }
+  #printArea .fig { border: 1px solid #999; }
+}
+</style>
+<style>
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 20px; }
+  .ptop { display:flex; align-items:center; gap:10px; justify-content:space-between; margin-bottom:12px; }
+  .ptop .cn { font-weight:800; color:var(--gold); line-height:1.15; }
+  .hero { display:flex; gap:14px; align-items:center; }
+  .hero img, .hero .av { width:64px; height:64px; border-radius:50%; object-fit:cover; background:var(--card2); border:2px solid var(--gold); display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:var(--gold); flex:none; }
+  .nav { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); background:var(--dark); border-top:1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index:20; }
+  .nav button { background:transparent; border:none; color:var(--muted); border-radius:0; flex-direction:column; gap:2px; font-size:11px; padding:8px 2px; min-height:58px; justify-content:center; position:relative; }
+  .nav button.on { color:var(--gold); }
+  .nav svg { width:22px; height:22px; }
+  .nav .dot { position:absolute; top:6px; right:calc(50% - 18px); background:var(--warn); color:#fff; border-radius:10px; font-size:10px; padding:0 5px; min-width:16px; }
+  .kids { display:flex; gap:8px; overflow-x:auto; margin-bottom:12px; }
+  .vrow { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .vrow:last-child { border-bottom:none; }
+  .slots { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px,1fr)); gap:8px; }
+  .slots button { justify-content:center; }
+  .slots button.full { opacity:.35; }
+  .days { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .days button { flex:none; flex-direction:column; min-width:72px; gap:0; }
+  .days button.sel { outline:3px solid #fff; }
+  .chat { display:flex; flex-direction:column; gap:8px; }
+  .bubble { max-width:82%; padding:8px 12px; border-radius:14px; background:rgba(255,255,255,.07); align-self:flex-start; }
+  .bubble.me { align-self:flex-end; background:rgba(244,196,48,.2); }
+  .otp { letter-spacing: 8px; font-size: 24px; text-align:center; }
+  .bigin { font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><p class="muted">Loading…</p></div>
+<nav class="nav hidden" id="nav"></nav>
+<div class="modal" id="dialog"><div class="box">
+  <h3 id="dlgTitle"></h3><div id="dlgBody"></div><div id="dlgErr" class="err"></div>
+  <div class="row-end"><button class="ghost" id="dlgCancel">Cancel</button><button id="dlgOk">OK</button></div>
+</div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="recap"></div>
+<script>
+{
+/* Shared code for the clinic dashboard and the parent app. */
+
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad2 = n => String(n).padStart(2, "0");
+const toISO = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const todayISO = () => toISO(today0());
+const isISO = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && toISO(parseISO(s)) === s;
+const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + Math.round(n)); return toISO(d); };
+const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+const daysAgoISO = n => addDays(todayISO(), -n);
+const ageDays = (dob, on = todayISO()) => Math.max(0, daysBetween(dob, on));
+const MO = 30.4375, YR = 365.25;
+const fmtDate = iso => { if (!isISO(iso)) return esc(iso || "—"); const d = parseISO(iso); return `${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]} ${d.getFullYear()}`; };
+function calMonths(dob, on = todayISO()) {
+  const b = parseISO(dob), t = parseISO(on);
+  let m = (t.getFullYear() - b.getFullYear()) * 12 + (t.getMonth() - b.getMonth());
+  if (t.getDate() < b.getDate()) m--;
+  return Math.max(0, m);
+}
+function ageText(dob, on = todayISO()) {
+  const d = ageDays(dob, on), m = calMonths(dob, on);
+  if (m < 1) return `${d} day${d === 1 ? "" : "s"}`;
+  if (m < 24) { const extra = daysBetween(addMonthsISO(dob, m), on); return `${m} m${extra ? " " + extra + " d" : ""}`; }
+  return `${Math.floor(m / 12)} y ${m % 12} m`;
+}
+function addMonthsISO(iso, m) { const d = parseISO(iso); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + m); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return toISO(d); }
+// Corrected age for preterm babies (<37 weeks), used for growth & development until 24 months
+function correctionDays(child) { const ga = Number(child.gaWeeks) || 40; return ga < 37 ? Math.round((40 - ga) * 7) : 0; }
+function devAgeMonths(child, on = todayISO()) {
+  const chrono = ageDays(child.dob, on) / MO, corr = correctionDays(child);
+  return corr && chrono < 24 ? (ageDays(child.dob, on) - corr) / MO : chrono;
+}
+function nextBirthday(dob) {
+  const b = parseISO(dob), t = today0();
+  const mk = y => { const d = new Date(y, b.getMonth(), b.getDate()); return d.getMonth() === b.getMonth() ? d : new Date(y, 1, 28); };
+  let d = mk(t.getFullYear());
+  if ((d - t) / 86400000 < -1 || d <= b) d = mk(t.getFullYear() + 1);
+  return d;
+}
+const uid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const SAFE_IMG = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const SAFE_PDF = /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/;
+const safeImg = u => typeof u === "string" && SAFE_IMG.test(u) ? u : "";
+function waNumber(phone) { let d = String(phone || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("0")) d = d.slice(1); if (d.length === 10) d = "91" + d; return d; }
+
+function toast(msg, bad) { const t = $("toast"); t.textContent = msg; t.className = "toast show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast", bad ? 6000 : 2800); }
+
+function openDialog({ title, body = "", ok = "OK", cancel = "Cancel", danger = false, onOk }) {
+  $("dlgTitle").textContent = title; $("dlgBody").innerHTML = body; $("dlgErr").textContent = "";
+  const okB = $("dlgOk"), cB = $("dlgCancel");
+  okB.textContent = ok; okB.className = danger ? "danger" : ""; okB.disabled = false;
+  cB.textContent = cancel || ""; cB.style.display = cancel ? "" : "none";
+  okB.onclick = async () => {
+    okB.disabled = true;
+    try { const r = onOk ? await onOk() : true; if (r !== false) closeDialog(); }
+    catch (e) { dlgErr("Something went wrong: " + (e?.code || e?.message || e)); }
+    finally { okB.disabled = false; }
+  };
+  cB.onclick = closeDialog;
+  $("dlgBody").onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); okB.click(); } };
+  $("dialog").classList.add("open");
+  ($("dlgBody").querySelector("input,select,textarea") || okB).focus();
+}
+const closeDialog = () => { $("dialog").classList.remove("open"); if (typeof onDialogClosed === "function") setTimeout(onDialogClosed, 0); };
+const dlgErr = m => { $("dlgErr").textContent = m; };
+
+function readAsDataURL(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); }); }
+function compressImage(file, maxSide, q) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("unreadable image")); };
+    img.src = url;
+  });
+}
+
+
+/* =====================================================================
+   3. SCHEDULES — IAP ACVIP 2023 and Government UIP
+   at/end are days from birth. end = last day of the recommended window
+   (default at+28). expires: a missed dose is not caught up later.
+   after: [doseId, minDays] — due no earlier than that many days after it.
+   ===================================================================== */
+const r = Math.round, M_ = x => r(x * MO), Y_ = x => r(x * YR);
+const IAP_SCHEDULE = [
+  { id: "bcg", at: 0, end: Y_(1), label: "Birth", name: "BCG", uip: 1 },
+  { id: "opv0", at: 0, end: 15, label: "Birth", name: "OPV-0", uip: 1, expires: 1 },
+  { id: "hepb1", at: 0, end: 1, label: "Birth", name: "Hep B-1", note: "Within 24 hours of birth", uip: 1, expires: 1 },
+  { id: "dtp1", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: 42, label: "6 weeks", name: "DTwP/DTaP-1 + IPV-1 + Hib-1 + Hep B-2", note: "Hexavalent or separate vaccines", uip: 1, uipAs: "Pentavalent-1 (+ OPV, fIPV) in UIP" },
+  { id: "rota1", at: 42, end: 105, label: "6 weeks", name: "Rotavirus-1", note: "First dose by 15 weeks", uip: 1, expires: 1 },
+  { id: "pcv1", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: 42, label: "6 weeks", name: "PCV-1", uip: 1 },
+  { id: "dtp2", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: 70, label: "10 weeks", name: "DTwP/DTaP-2 + IPV-2 + Hib-2 + Hep B-3", uip: 1, uipAs: "Pentavalent-2 in UIP" },
+  { id: "rota2", at: 70, end: M_(8), label: "10 weeks", name: "Rotavirus-2", uip: 1, expires: 1 },
+  { id: "pcv2", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: 70, label: "10 weeks", name: "PCV-2", uip: 0 },
+  { id: "dtp3", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: 98, label: "14 weeks", name: "DTwP/DTaP-3 + IPV-3 + Hib-3 (± Hep B-4)", note: "Hep B-4 optional when in a combination vaccine", uip: 1, uipAs: "Pentavalent-3 in UIP" },
+  { id: "rota3", at: 98, end: M_(8), label: "14 weeks", name: "Rotavirus-3", note: "Not needed if 2-dose RV1 was used", uip: 1, expires: 1, skippable: 1 },
+  { id: "pcv3", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: 98, label: "14 weeks", name: "PCV-3", uip: 1, uipAs: "PCV-2 at 14 weeks in UIP" },
+  { id: "flu1", at: M_(6), end: M_(12), label: "6 months", name: "Influenza-1", note: "First season: 2 doses 4 weeks apart", uip: 0 },
+  { id: "flu2", at: M_(7), end: M_(12), label: "7 months", name: "Influenza-2", after: ["flu1", 28], uip: 0 },
+  { id: "tcv", stop: Y_(15), at: M_(6), end: M_(9), label: "6–9 months", name: "Typhoid conjugate (TCV)", note: "Single dose; no booster recommended", uip: 0 },
+  { id: "mmr1", at: M_(9), label: "9 months", name: "MMR-1", uip: 1, uipAs: "MR-1 in UIP" },
+  { id: "hepa1", at: M_(12), label: "12 months", name: "Hep A-1", note: "Live vaccine = single dose; inactivated = 2 doses", uip: 0 },
+  { id: "mmr2", at: M_(15), label: "15 months", name: "MMR-2", uip: 1, uipAs: "MR-2 at 16–24 m in UIP" },
+  { id: "var1", at: M_(15), label: "15 months", name: "Varicella-1", uip: 0 },
+  { id: "pcvb", stop: Y_(5), stopText: "Not needed after 5 y (healthy child)", at: M_(15), label: "15 months", name: "PCV booster", uip: 1, uipAs: "at 9 m in UIP" },
+  { id: "dtpb1", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: M_(16), end: M_(18), label: "16–18 months", name: "DTwP/DTaP-B1 + Hib-B1 + IPV-B1", uip: 1, uipAs: "DPT booster-1 at 16–24 m in UIP" },
+  { id: "hepa2", at: M_(18), end: M_(19), label: "18–19 months", name: "Hep A-2", note: "Inactivated vaccine only; mark not required if live vaccine used", after: ["hepa1", 180], uip: 0, skippable: 1 },
+  { id: "var2", at: M_(18), end: M_(19), label: "18–19 months", name: "Varicella-2", note: "3–6 months after dose 1", after: ["var1", 90], uip: 0 },
+  { id: "flu_y2", at: Y_(2), end: Y_(3) - 1, label: "2 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "flu_y3", at: Y_(3), end: Y_(4) - 1, label: "3 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "flu_y4", at: Y_(4), end: Y_(5) - 1, label: "4 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "flu_y5", at: Y_(5), end: Y_(6) - 1, label: "5 years", name: "Influenza (annual)", uip: 0, expires: 1 },
+  { id: "dtpb2", stop: Y_(7), stopText: "Past 7 y: catch up with Tdap/Td", at: Y_(4), end: Y_(6), label: "4–6 years", name: "DTwP/DTaP-B2 + IPV-B2", uip: 1, uipAs: "DPT-B2 at 5–6 y in UIP" },
+  { id: "mmr3", at: Y_(4), end: Y_(6), label: "4–6 years", name: "MMR-3", uip: 0 },
+  { id: "hpv1", at: Y_(9), end: Y_(14), label: "9–14 years", name: "HPV-1", note: "Boys and girls; 2 doses if started before 15 y", uip: 0 },
+  { id: "hpv2", at: Y_(9.5), end: Y_(15), label: "6 months after HPV-1", name: "HPV-2", after: ["hpv1", 180], uip: 0 },
+  { id: "tdap10", at: Y_(10), end: Y_(12), label: "10 years", name: "Tdap", uip: 1, uipAs: "Td at 10 y in UIP" },
+  { id: "td16", at: Y_(16), end: Y_(18), label: "16–18 years", name: "Td", uip: 1, uipAs: "Td at 16 y in UIP" }
+];
+// Government programme (UIP) doses that have no matching IAP row. Shown for
+// children on the government schedule; JE also for IAP children in endemic districts.
+const UIP_EXTRAS = [
+  { id: "u_opv1", at: 42, label: "6 weeks", name: "OPV-1" },
+  { id: "u_fipv1", at: 42, label: "6 weeks", name: "fIPV-1 (fractional IPV)" },
+  { id: "u_opv2", at: 70, label: "10 weeks", name: "OPV-2" },
+  { id: "u_opv3", at: 98, label: "14 weeks", name: "OPV-3" },
+  { id: "u_fipv2", at: 98, label: "14 weeks", name: "fIPV-2" },
+  { id: "u_fipv3", at: M_(9), end: M_(12), label: "9–12 months", name: "fIPV-3" },
+  { id: "u_je1", at: M_(9), end: M_(12), label: "9–12 months", name: "JE-1", je: 1, note: "JE-endemic districts" },
+  { id: "u_vita1", at: M_(9), end: M_(12), label: "9–12 months", name: "Vitamin A-1 (1 lakh IU)", supp: 1, expires: 1 },
+  { id: "u_je2", at: M_(16), end: M_(24), label: "16–24 months", name: "JE-2", je: 1, note: "JE-endemic districts" },
+  { id: "u_opvb", at: M_(16), end: M_(24), label: "16–24 months", name: "OPV booster" },
+  ...[18, 24, 30, 36, 42, 48, 54, 60].map((m, i) => ({ id: `u_vita${i + 2}`, at: M_(m), end: M_(m) + 180, label: `${m} months`, name: `Vitamin A-${i + 2} (2 lakh IU)`, supp: 1, expires: 1 }))
+].map(v => ({ ...v, uip: 1, extra: 1 }));
+const byAge = (a, b) => a.at - b.at;
+// Doses the child is expected to get (drives due / overdue)
+const scheduleFor = child => child.schedule === "UIP"
+  ? [...IAP_SCHEDULE.filter(v => v.uip), ...UIP_EXTRAS.filter(v => !v.je || child.jeEndemic)].sort(byAge)
+  : [...IAP_SCHEDULE, ...UIP_EXTRAS.filter(v => v.je && child.jeEndemic)].sort(byAge);
+// Rows shown on the vaccine card: always the full IAP schedule
+const displaySchedule = child => child.schedule === "UIP"
+  ? [...IAP_SCHEDULE, ...UIP_EXTRAS.filter(v => !v.je || child.jeEndemic)].sort(byAge)
+  : scheduleFor(child);
+const ANY_DOSE = Object.fromEntries([...UIP_EXTRAS, ...IAP_SCHEDULE].map(v => [v.id, v]));
+
+function doseInfo(child, v) {
+  const rec = child.doses[v.id];
+  const age = ageDays(child.dob);
+  let start = v.at, end = v.end ?? v.at + 28, waiting = null;
+  if (v.after) {
+    const dep = child.doses[v.after[0]];
+    if (dep?.skip) return { key: "notreq", text: "Not required", start, end };
+    if (!dep?.date) waiting = v.after[0];
+    else { const s2 = daysBetween(child.dob, dep.date) + v.after[1]; if (s2 > start) { end += s2 - start; start = s2; } }
+  }
+  const due = addDays(child.dob, start), until = addDays(child.dob, end);
+  const base = { start, end, due, until };
+  if (rec?.date) return { ...base, key: "given", text: "Given " + fmtDate(rec.date) };
+  if (rec?.skip) return { ...base, key: "notreq", text: "Not required" + (rec.reason ? ` (${rec.reason})` : "") };
+  if (waiting) return { ...base, key: "waiting", text: `After ${ANY_DOSE[waiting]?.name || waiting}` };
+  if (age < start) return { ...base, key: "upcoming", text: "Upcoming" };
+  if (age <= end) return { ...base, key: "due", text: "Due now" };
+  if (v.expires) return { ...base, key: "missed", text: "Window passed" };
+  if (v.stop && age > v.stop) return { ...base, key: "missed", text: v.stopText || "Age passed: follow catch-up plan" };
+  return { ...base, key: "overdue", text: "Overdue" };
+}
+
+/* =====================================================================
+   4. GROWTH REFERENCES
+   WHO Child Growth Standards 0–5 y (LMS, monthly) and IAP 2015 charts
+   for 5–18 y (Khadilkar et al., Indian Pediatr 2015;52:47-55, centiles).
+   ===================================================================== */
+const GD = {"who":{"wfa":{"1":[[0.3487,3.3464,0.14602],[0.2303,4.4525,0.13413],[0.1969,5.5714,0.12382],[0.174,6.369,0.11732],[0.1551,7.0069,0.11313],[0.1396,7.5077,0.11081],[0.1256,7.9389,0.10957],[0.1134,8.2963,0.10902],[0.1019,8.62,0.10882],[0.0917,8.9019,0.10881],[0.0821,9.1618,0.1089],[0.0729,9.4136,0.10906],[0.0645,9.646,0.10925],[0.0563,9.8772,0.10949],[0.0487,10.0944,0.10976],[0.0412,10.3139,0.11008],[0.0343,10.5228,0.11041],[0.0276,10.7289,0.11078],[0.021,10.9393,0.1112],[0.0149,11.1409,0.11163],[0.0087,11.3478,0.11212],[0.0029,11.5474,0.11261],[-0.0029,11.7528,0.11315],[-0.0083,11.951,0.11369],[-0.0136,12.1482,0.11425],[-0.0189,12.3506,0.11485],[-0.0239,12.5442,0.11544],[-0.0289,12.7413,0.11604],[-0.0337,12.9288,0.11663],[-0.0385,13.1188,0.11723],[-0.0431,13.2993,0.11781],[-0.0477,13.4824,0.1184],[-0.052,13.6567,0.11896],[-0.0563,13.8285,0.11952],[-0.0607,14.0038,0.12008],[-0.0648,14.1719,0.12062],[-0.0689,14.3443,0.12116],[-0.0729,14.5102,0.12168],[-0.0769,14.6811,0.12221],[-0.0808,14.8462,0.12271],[-0.0846,15.0167,0.12323],[-0.0883,15.1816,0.12373],[-0.092,15.3465,0.12424],[-0.0957,15.5168,0.12478],[-0.0992,15.6815,0.12531],[-0.1028,15.8514,0.12587],[-0.1063,16.0156,0.12642],[-0.1098,16.1851,0.12701],[-0.1131,16.3489,0.12759],[-0.1164,16.5126,0.12818],[-0.1198,16.6818,0.12881],[-0.123,16.8454,0.12942],[-0.1263,17.0145,0.13006],[-0.1294,17.1782,0.13068],[-0.1326,17.3473,0.13133],[-0.1356,17.5107,0.13196],[-0.1387,17.674,0.1326],[-0.1417,17.8425,0.13325],[-0.1447,18.0053,0.13389],[-0.1477,18.1732,0.13454],[-0.1506,18.3352,0.13517]],"2":[[0.3809,3.2322,0.14171],[0.1727,4.1716,0.13738],[0.0959,5.1315,0.12998],[0.0407,5.8393,0.12622],[-0.0053,6.428,0.12401],[-0.0428,6.8959,0.12274],[-0.0759,7.3016,0.12204],[-0.1039,7.6416,0.12178],[-0.1292,7.9534,0.12181],[-0.1507,8.2259,0.12199],[-0.1698,8.4769,0.12222],[-0.1873,8.7207,0.12247],[-0.2022,8.9462,0.12267],[-0.216,9.1722,0.12283],[-0.2277,9.3861,0.12294],[-0.2385,9.6038,0.12299],[-0.2478,9.8124,0.12303],[-0.2561,10.0196,0.12305],[-0.2637,10.2324,0.12309],[-0.2702,10.4372,0.12315],[-0.2763,10.6481,0.12324],[-0.2814,10.8521,0.12335],[-0.2862,11.0633,0.12351],[-0.2903,11.2684,0.12369],[-0.294,11.4741,0.12389],[-0.2975,11.6868,0.12414],[-0.3005,11.8922,0.12441],[-0.3033,12.1028,0.12472],[-0.3057,12.3042,0.12506],[-0.308,12.5093,0.12545],[-0.3101,12.7047,0.12587],[-0.312,12.9033,0.12634],[-0.3138,13.093,0.12683],[-0.3155,13.2809,0.12736],[-0.3171,13.4739,0.12794],[-0.3186,13.6599,0.12854],[-0.3201,13.8518,0.1292],[-0.3216,14.0373,0.12987],[-0.323,14.2288,0.1306],[-0.3243,14.4136,0.13134],[-0.3257,14.6041,0.13214],[-0.327,14.7877,0.13294],[-0.3283,14.9704,0.13375],[-0.3296,15.1584,0.13461],[-0.3309,15.3395,0.13544],[-0.3322,15.5259,0.13631],[-0.3335,15.7056,0.13715],[-0.3348,15.8908,0.13801],[-0.3361,16.0697,0.13884],[-0.3374,16.2485,0.13967],[-0.3387,16.433,0.14051],[-0.34,16.6114,0.14132],[-0.3414,16.7957,0.14214],[-0.3427,16.9737,0.14292],[-0.344,17.1573,0.14372],[-0.3453,17.3344,0.14448],[-0.3466,17.5107,0.14524],[-0.3479,17.692,0.146],[-0.3492,17.8664,0.14674],[-0.3505,18.0456,0.14749],[-0.3518,18.2179,0.14821]]},"lhfa":{"1":[[1.0,49.8842,0.03795],[1.0,54.6645,0.03559],[1.0,58.4384,0.03423],[1.0,61.4013,0.03329],[1.0,63.9041,0.03257],[1.0,65.8912,0.03204],[1.0,67.6435,0.03165],[1.0,69.1615,0.03139],[1.0,70.6224,0.03124],[1.0,71.9714,0.03117],[1.0,73.2653,0.03118],[1.0,74.5464,0.03125],[1.0,75.7391,0.03137],[1.0,76.9304,0.03154],[1.0,78.0451,0.03174],[1.0,79.1613,0.03197],[1.0,80.2113,0.03222],[1.0,81.234,0.03249],[1.0,82.2628,0.03279],[1.0,83.2318,0.0331],[1.0,84.2074,0.03342],[1.0,85.1291,0.03375],[1.0,86.0589,0.0341],[1.0,86.9392,0.03445],[1.0,87.8018,0.03479],[1.0,87.9737,0.03542],[1.0,88.7964,0.03576],[1.0,89.6247,0.0361],[1.0,90.4056,0.03642],[1.0,91.1906,0.03674],[1.0,91.9297,0.03704],[1.0,92.6735,0.03733],[1.0,93.3753,0.03761],[1.0,94.0612,0.03787],[1.0,94.7559,0.03812],[1.0,95.4168,0.03836],[1.0,96.0889,0.03858],[1.0,96.7298,0.03879],[1.0,97.3827,0.039],[1.0,98.006,0.03919],[1.0,98.6412,0.03937],[1.0,99.2471,0.03954],[1.0,99.8441,0.0397],[1.0,100.4522,0.03986],[1.0,101.0326,0.04002],[1.0,101.6246,0.04017],[1.0,102.191,0.04031],[1.0,102.7706,0.04045],[1.0,103.3273,0.04059],[1.0,103.8806,0.04073],[1.0,104.4496,0.04086],[1.0,104.9984,0.041],[1.0,105.5641,0.04113],[1.0,106.1104,0.04126],[1.0,106.6736,0.04139],[1.0,107.2176,0.04152],[1.0,107.7607,0.04165],[1.0,108.3209,0.04177],[1.0,108.8621,0.0419],[1.0,109.4203,0.04202],[1.0,109.9593,0.04214]],"2":[[1.0,49.1477,0.0379],[1.0,53.6326,0.03641],[1.0,57.0796,0.03568],[1.0,59.7773,0.0352],[1.0,62.1071,0.03486],[1.0,64.019,0.03463],[1.0,65.751,0.03448],[1.0,67.2842,0.03441],[1.0,68.7732,0.0344],[1.0,70.1463,0.03444],[1.0,71.4656,0.03452],[1.0,72.7788,0.03464],[1.0,74.0049,0.03479],[1.0,75.2297,0.03496],[1.0,76.377,0.03514],[1.0,77.5258,0.03534],[1.0,78.6055,0.03555],[1.0,79.6559,0.03576],[1.0,80.7121,0.03598],[1.0,81.708,0.0362],[1.0,82.7116,0.03643],[1.0,83.6595,0.03665],[1.0,84.6154,0.03689],[1.0,85.5184,0.03711],[1.0,86.4008,0.03733],[1.0,86.5922,0.03786],[1.0,87.4358,0.03808],[1.0,88.2881,0.0383],[1.0,89.0938,0.03851],[1.0,89.9072,0.03872],[1.0,90.6765,0.03893],[1.0,91.4539,0.03913],[1.0,92.1906,0.03933],[1.0,92.9135,0.03952],[1.0,93.6473,0.03971],[1.0,94.346,0.03989],[1.0,95.0572,0.04007],[1.0,95.7356,0.04024],[1.0,96.427,0.04041],[1.0,97.0871,0.04057],[1.0,97.7601,0.04074],[1.0,98.4028,0.04089],[1.0,99.0369,0.04105],[1.0,99.6834,0.0412],[1.0,100.3007,0.04135],[1.0,100.9301,0.0415],[1.0,101.5312,0.04164],[1.0,102.1446,0.04179],[1.0,102.7312,0.04193],[1.0,103.3113,0.04206],[1.0,103.9045,0.0422],[1.0,104.4727,0.04233],[1.0,105.0541,0.04247],[1.0,105.6114,0.04259],[1.0,106.1817,0.04272],[1.0,106.7284,0.04285],[1.0,107.2698,0.04297],[1.0,107.8238,0.0431],[1.0,108.3547,0.04322],[1.0,108.8981,0.04335],[1.0,109.4189,0.04346]]},"hcfa":{"1":[[1.0,34.4618,0.03686],[1.0,37.2435,0.03135],[1.0,39.1349,0.02997],[1.0,40.5008,0.02918],[1.0,41.6401,0.02868],[1.0,42.5524,0.02837],[1.0,43.3393,0.02817],[1.0,43.9791,0.02804],[1.0,44.5384,0.02796],[1.0,45.0007,0.02792],[1.0,45.4004,0.0279],[1.0,45.7593,0.02789],[1.0,46.0637,0.02789],[1.0,46.3421,0.02789],[1.0,46.5834,0.02791],[1.0,46.809,0.02792],[1.0,47.0088,0.02795],[1.0,47.1936,0.02797],[1.0,47.3718,0.028],[1.0,47.5341,0.02803],[1.0,47.6931,0.02806],[1.0,47.8399,0.0281],[1.0,47.985,0.02814],[1.0,48.1198,0.02817],[1.0,48.2494,0.02821],[1.0,48.378,0.02825],[1.0,48.4974,0.0283],[1.0,48.6158,0.02834],[1.0,48.7255,0.02838],[1.0,48.8341,0.02843],[1.0,48.9347,0.02847],[1.0,49.0341,0.02851],[1.0,49.126,0.02855],[1.0,49.214,0.02859],[1.0,49.3011,0.02863],[1.0,49.3818,0.02867],[1.0,49.4619,0.02871],[1.0,49.5362,0.02875],[1.0,49.6101,0.02878],[1.0,49.679,0.02882],[1.0,49.7476,0.02886],[1.0,49.8117,0.02889],[1.0,49.8737,0.02893],[1.0,49.9357,0.02896],[1.0,49.9938,0.02899],[1.0,50.0518,0.02903],[1.0,50.1062,0.02906],[1.0,50.1606,0.02909],[1.0,50.2115,0.02912],[1.0,50.261,0.02915],[1.0,50.3107,0.02918],[1.0,50.3573,0.02921],[1.0,50.4043,0.02924],[1.0,50.4485,0.02927],[1.0,50.4931,0.0293],[1.0,50.5353,0.02932],[1.0,50.5766,0.02935],[1.0,50.6184,0.02938],[1.0,50.6582,0.0294],[1.0,50.6986,0.02943],[1.0,50.7372,0.02945]],"2":[[1.0,33.8787,0.03496],[1.0,36.5163,0.03211],[1.0,38.258,0.03168],[1.0,39.521,0.0314],[1.0,40.5895,0.03119],[1.0,41.454,0.03102],[1.0,42.2079,0.03087],[1.0,42.8278,0.03075],[1.0,43.3753,0.03063],[1.0,43.8309,0.03053],[1.0,44.2273,0.03044],[1.0,44.5865,0.03035],[1.0,44.894,0.03027],[1.0,45.1779,0.03019],[1.0,45.4255,0.03012],[1.0,45.6582,0.03005],[1.0,45.865,0.02999],[1.0,46.0571,0.02993],[1.0,46.2431,0.02987],[1.0,46.4135,0.02982],[1.0,46.5814,0.02977],[1.0,46.7375,0.02972],[1.0,46.8931,0.02967],[1.0,47.0388,0.02962],[1.0,47.1799,0.02958],[1.0,47.3207,0.02953],[1.0,47.452,0.02949],[1.0,47.5825,0.02945],[1.0,47.7035,0.02941],[1.0,47.8231,0.02937],[1.0,47.9336,0.02933],[1.0,48.0425,0.02929],[1.0,48.1432,0.02926],[1.0,48.2395,0.02922],[1.0,48.3347,0.02919],[1.0,48.423,0.02916],[1.0,48.5106,0.02912],[1.0,48.5921,0.02909],[1.0,48.6732,0.02906],[1.0,48.7487,0.02903],[1.0,48.824,0.029],[1.0,48.8942,0.02897],[1.0,48.9621,0.02894],[1.0,49.0298,0.02891],[1.0,49.0932,0.02888],[1.0,49.1566,0.02886],[1.0,49.2162,0.02883],[1.0,49.2759,0.0288],[1.0,49.3321,0.02878],[1.0,49.3869,0.02875],[1.0,49.4421,0.02873],[1.0,49.4942,0.0287],[1.0,49.5468,0.02868],[1.0,49.5966,0.02866],[1.0,49.647,0.02863],[1.0,49.6946,0.02861],[1.0,49.7413,0.02859],[1.0,49.7886,0.02856],[1.0,49.8335,0.02854],[1.0,49.8791,0.02852],[1.0,49.9225,0.0285]]},"bfa":{"1":[[-0.3053,13.4069,0.0956],[0.2738,14.914,0.09035],[0.1113,16.3231,0.08676],[0.0077,16.895,0.08496],[-0.0732,17.1594,0.08378],[-0.1366,17.2914,0.08297],[-0.1919,17.3424,0.08233],[-0.2384,17.3289,0.08183],[-0.2808,17.2633,0.08139],[-0.3177,17.1659,0.08102],[-0.3512,17.0503,0.08068],[-0.383,16.9231,0.08037],[-0.4113,16.7992,0.08009],[-0.4384,16.6731,0.07982],[-0.4629,16.5553,0.07958],[-0.4867,16.4393,0.07934],[-0.5082,16.3335,0.07913],[-0.5286,16.2343,0.07893],[-0.5485,16.1388,0.07873],[-0.5667,16.0536,0.07854],[-0.5847,15.9737,0.07836],[-0.6013,15.9043,0.07818],[-0.6176,15.8405,0.07802],[-0.6328,15.7853,0.07786],[-0.6473,15.7356,0.07771],[-0.584,15.9799,0.07792],[-0.5501,15.9418,0.07799],[-0.5164,15.9034,0.07809],[-0.4853,15.867,0.07818],[-0.4549,15.8303,0.07829],[-0.4275,15.7954,0.07841],[-0.4013,15.7601,0.07854],[-0.3782,15.7267,0.07867],[-0.3575,15.6939,0.07882],[-0.3388,15.6609,0.07897],[-0.3233,15.6297,0.07913],[-0.31,15.5986,0.07931],[-0.3,15.5695,0.07949],[-0.2927,15.5406,0.07969],[-0.2884,15.5141,0.0799],[-0.2869,15.4881,0.08013],[-0.2881,15.4645,0.08036],[-0.2918,15.4423,0.08061],[-0.2982,15.4209,0.08087],[-0.3066,15.4015,0.08114],[-0.3175,15.3825,0.08144],[-0.3302,15.3652,0.08174],[-0.3455,15.3483,0.08206],[-0.3622,15.3326,0.08238],[-0.3808,15.3176,0.08272],[-0.402,15.3029,0.08307],[-0.4243,15.2892,0.08343],[-0.449,15.2758,0.08381],[-0.4745,15.2634,0.08418],[-0.5022,15.2513,0.08457],[-0.5302,15.24,0.08496],[-0.5594,15.2293,0.08535],[-0.5906,15.2188,0.08577],[-0.6219,15.2092,0.08617],[-0.6554,15.2,0.08659],[-0.6889,15.1917,0.08699]],"2":[[-0.0631,13.3363,0.09272],[0.3481,14.5422,0.09559],[0.1743,15.7713,0.09371],[0.0652,16.3531,0.09255],[-0.0197,16.6722,0.09166],[-0.086,16.8379,0.09096],[-0.1436,16.9086,0.09035],[-0.1915,16.9021,0.08984],[-0.2351,16.839,0.08938],[-0.2726,16.7404,0.08898],[-0.3064,16.62,0.08862],[-0.3382,16.4867,0.08827],[-0.3665,16.3578,0.08797],[-0.3934,16.2298,0.08768],[-0.4176,16.1132,0.08741],[-0.441,16.0013,0.08716],[-0.4623,15.9017,0.08693],[-0.4823,15.8108,0.08671],[-0.5018,15.726,0.0865],[-0.5197,15.6524,0.08631],[-0.5374,15.585,0.08611],[-0.5536,15.5281,0.08594],[-0.5697,15.4782,0.08576],[-0.5846,15.4381,0.0856],[-0.5989,15.4052,0.08545],[-0.5684,15.6589,0.08452],[-0.5684,15.6311,0.08449],[-0.5684,15.6036,0.08446],[-0.5684,15.5779,0.08444],[-0.5684,15.5521,0.08443],[-0.5684,15.5277,0.08444],[-0.5684,15.503,0.08448],[-0.5684,15.4798,0.08455],[-0.5684,15.4575,0.08467],[-0.5684,15.4355,0.08484],[-0.5684,15.4157,0.08506],[-0.5684,15.3966,0.08535],[-0.5684,15.3797,0.08569],[-0.5684,15.3636,0.08609],[-0.5684,15.3493,0.08654],[-0.5684,15.3356,0.08704],[-0.5684,15.3233,0.08757],[-0.5684,15.3117,0.08813],[-0.5684,15.3006,0.08872],[-0.5684,15.2906,0.08931],[-0.5684,15.2813,0.08992],[-0.5684,15.2732,0.0905],[-0.5684,15.266,0.0911],[-0.5684,15.2602,0.09168],[-0.5684,15.2557,0.09227],[-0.5684,15.2523,0.09287],[-0.5684,15.2503,0.09345],[-0.5684,15.2496,0.09404],[-0.5684,15.2502,0.0946],[-0.5684,15.2519,0.09516],[-0.5684,15.2543,0.09567],[-0.5684,15.2575,0.09617],[-0.5684,15.2612,0.09665],[-0.5684,15.2653,0.09708],[-0.5684,15.2698,0.0975],[-0.5684,15.2747,0.09789]]}},"iap":{"height":{"1":[[5.0,99.0,102.3,105.6,108.9,112.4,115.9,119.4],[5.5,101.6,105.0,108.4,111.9,115.4,119.0,122.7],[6.0,104.2,107.7,111.2,114.8,118.5,122.2,126.0],[6.5,106.8,110.4,114.0,117.8,121.6,125.4,129.3],[7.0,109.3,113.0,116.8,120.7,124.6,128.6,132.6],[7.5,111.8,115.7,119.6,123.5,127.6,131.7,135.9],[8.0,114.3,118.2,122.3,126.4,130.5,134.8,139.1],[8.5,116.7,120.8,124.9,129.1,133.4,137.8,142.2],[9.0,119.0,123.2,127.5,131.8,136.3,140.7,145.3],[9.5,121.3,125.6,130.0,134.5,139.1,143.7,148.3],[10.0,123.6,128.1,132.6,137.2,141.9,146.6,151.4],[10.5,125.9,130.5,135.2,139.9,144.7,149.5,154.4],[11.0,128.2,133.0,137.8,142.7,147.6,152.5,157.5],[11.5,130.7,135.6,140.6,145.5,150.5,155.6,160.6],[12.0,133.2,138.3,143.3,148.4,153.5,158.6,163.7],[12.5,135.7,141.0,146.2,151.4,156.5,161.7,166.8],[13.0,138.3,143.7,149.0,154.3,159.5,164.7,169.9],[13.5,140.9,146.4,151.8,157.2,162.4,167.6,172.7],[14.0,143.4,149.0,154.5,159.9,165.1,170.3,175.4],[14.5,145.8,151.5,157.0,162.3,167.6,172.7,177.7],[15.0,148.0,153.7,159.2,164.5,169.7,174.8,179.7],[15.5,150.0,155.7,161.2,166.5,171.6,176.5,181.4],[16.0,151.8,157.4,162.9,168.1,173.1,178.0,182.7],[16.5,153.4,159.1,164.5,169.6,174.5,179.3,183.8],[17.0,155.0,160.6,165.9,171.0,175.8,180.4,184.8],[17.5,156.6,162.1,167.3,172.3,177.0,181.5,185.8],[18.0,158.1,163.6,168.7,173.6,178.2,182.5,186.7]],"2":[[5.0,97.2,100.5,103.9,107.5,111.3,115.2,119.3],[5.5,99.8,103.2,106.8,110.5,114.4,118.3,122.5],[6.0,102.3,106.0,109.7,113.5,117.4,121.5,125.6],[6.5,104.9,108.7,112.5,116.5,120.5,124.6,128.7],[7.0,107.4,111.4,115.4,119.4,123.5,127.7,131.9],[7.5,110.0,114.1,118.2,122.4,126.6,130.8,135.0],[8.0,112.6,116.8,121.1,125.4,129.6,133.9,138.1],[8.5,115.2,119.6,124.0,128.4,132.7,137.0,141.3],[9.0,117.8,122.4,126.9,131.4,135.8,140.2,144.5],[9.5,120.5,125.2,129.9,134.4,138.9,143.3,147.6],[10.0,123.3,128.1,132.8,137.4,142.0,146.4,150.8],[10.5,126.1,130.9,135.7,140.4,145.0,149.5,153.9],[11.0,128.8,133.7,138.6,143.3,147.9,152.4,156.8],[11.5,131.5,136.4,141.2,145.9,150.6,155.1,159.6],[12.0,134.0,138.9,143.7,148.4,153.0,157.5,162.0],[12.5,136.3,141.1,145.8,150.5,155.1,159.6,164.1],[13.0,138.2,142.9,147.6,152.2,156.8,161.3,165.9],[13.5,139.9,144.5,149.1,153.6,158.2,162.7,167.2],[14.0,141.3,145.8,150.2,154.7,159.2,163.7,168.2],[14.5,142.4,146.8,151.1,155.5,160.0,164.5,169.0],[15.0,143.3,147.5,151.8,156.1,160.5,165.0,169.5],[15.5,144.1,148.1,152.3,156.6,160.9,165.3,169.8],[16.0,144.7,148.6,152.7,156.9,161.2,165.6,170.1],[16.5,145.2,149.1,153.1,157.2,161.4,165.7,170.2],[17.0,145.7,149.5,153.4,157.4,161.6,165.9,170.4],[17.5,146.2,149.8,153.6,157.6,161.7,166.0,170.5],[18.0,146.6,150.2,153.9,157.8,161.9,166.1,170.6]]},"weight":{"1":[[5.0,13.2,14.3,15.6,17.1,19.0,21.3,24.2],[5.5,13.8,15.0,16.5,18.2,20.3,22.9,26.1],[6.0,14.5,15.8,17.4,19.3,21.7,24.6,28.3],[6.5,15.3,16.8,18.6,20.7,23.3,26.6,30.8],[7.0,16.0,17.6,19.6,21.9,24.9,28.6,33.4],[7.5,16.7,18.5,20.7,23.3,26.6,30.8,36.2],[8.0,17.5,19.5,21.9,24.8,28.5,33.2,39.4],[8.5,18.3,20.5,23.2,26.4,30.5,35.7,42.6],[9.0,19.1,21.5,24.3,27.9,32.3,38.0,45.5],[9.5,19.9,22.4,25.6,29.4,34.3,40.5,48.6],[10.0,20.7,23.5,26.9,31.1,36.3,43.0,51.8],[10.5,21.6,24.6,28.3,32.8,38.5,45.8,55.2],[11.0,22.6,25.9,29.8,34.7,40.9,48.7,58.7],[11.5,23.8,27.3,31.6,36.9,43.5,51.8,62.5],[12.0,24.9,28.7,33.3,39.0,46.0,54.8,66.1],[12.5,26.1,30.2,35.1,41.2,48.6,57.8,69.5],[13.0,27.5,31.8,37.0,43.3,51.1,60.7,72.6],[13.5,29.0,33.6,39.1,45.7,53.8,63.6,75.6],[14.0,30.7,35.5,41.3,48.2,56.4,66.3,78.3],[14.5,32.6,37.7,43.7,50.8,59.1,69.1,80.9],[15.0,34.5,39.8,45.9,53.1,61.6,71.5,83.1],[15.5,36.1,41.6,47.9,55.2,63.6,73.4,84.7],[16.0,37.5,43.1,49.5,56.8,65.2,74.8,85.8],[16.5,38.7,44.4,50.9,58.2,66.6,76.1,86.8],[17.0,39.8,45.6,52.1,59.5,67.8,77.1,87.5],[17.5,40.8,46.7,53.2,60.6,68.7,77.8,88.0],[18.0,41.8,47.7,54.3,61.6,69.7,78.6,88.4]],"2":[[5.0,12.3,13.4,14.8,16.4,18.5,21.3,25.0],[5.5,13.0,14.3,15.7,17.6,19.9,22.9,27.0],[6.0,13.7,15.1,16.7,18.7,21.3,24.6,29.1],[6.5,14.4,15.9,17.7,19.9,22.7,26.3,31.2],[7.0,15.1,16.8,18.7,21.2,24.2,28.2,33.4],[7.5,15.9,17.7,19.9,22.5,25.9,30.1,35.7],[8.0,16.7,18.7,21.1,24.0,27.6,32.2,38.1],[8.5,17.5,19.7,22.3,25.5,29.5,34.4,40.7],[9.0,18.5,20.9,23.7,27.2,31.5,36.7,43.4],[9.5,19.5,22.1,25.3,29.0,33.6,39.3,46.3],[10.0,20.7,23.5,26.9,31.0,36.0,42.0,49.4],[10.5,22.0,25.1,28.8,33.2,38.4,44.8,52.6],[11.0,23.3,26.7,30.7,35.4,41.0,47.7,55.9],[11.5,24.8,28.4,32.6,37.6,43.6,50.6,59.1],[12.0,26.2,30.0,34.5,39.8,46.0,53.4,62.1],[12.5,27.6,31.6,36.3,41.8,48.2,55.8,64.8],[13.0,28.9,33.1,37.9,43.6,50.2,57.9,67.1],[13.5,30.2,34.4,39.4,45.1,51.8,59.7,69.0],[14.0,31.3,35.6,40.6,46.4,53.2,61.1,70.4],[14.5,32.3,36.6,41.7,47.5,54.3,62.2,71.4],[15.0,33.1,37.5,42.5,48.4,55.1,62.9,72.1],[15.5,34.0,38.3,43.3,49.1,55.8,63.5,72.5],[16.0,34.7,39.1,44.0,49.7,56.3,64.0,72.8],[16.5,35.5,39.8,44.7,50.3,56.9,64.4,73.1],[17.0,36.2,40.5,45.3,50.9,57.3,64.7,73.3],[17.5,36.9,41.1,46.0,51.5,57.8,65.0,73.4],[18.0,37.6,41.8,46.6,52.0,58.2,65.3,73.5]]},"bmi":{"1":[[5.0,12.1,12.4,12.8,13.6,14.7,15.7,17.5],[5.5,12.2,12.4,12.9,13.7,14.8,15.8,17.6],[6.0,12.2,12.5,12.9,13.7,14.9,16.0,17.8],[6.5,12.3,12.5,13.0,13.8,15.0,16.1,18.0],[7.0,12.3,12.6,13.1,13.9,15.1,16.3,18.2],[7.5,12.4,12.7,13.2,14.1,15.3,16.5,18.5],[8.0,12.5,12.8,13.3,14.2,15.5,16.7,18.8],[8.5,12.6,12.9,13.4,14.4,15.7,17.0,19.2],[9.0,12.7,13.0,13.5,14.5,15.9,17.3,19.6],[9.5,12.8,13.1,13.7,14.7,16.2,17.6,20.1],[10.0,12.9,13.2,13.8,14.9,16.4,18.0,20.5],[10.5,13.0,13.3,14.0,15.1,16.7,18.3,21.0],[11.0,13.1,13.5,14.1,15.4,17.0,18.7,21.5],[11.5,13.2,13.6,14.3,15.6,17.3,19.1,22.1],[12.0,13.3,13.8,14.5,15.8,17.7,19.5,22.6],[12.5,13.5,13.9,14.6,16.0,17.9,19.8,23.0],[13.0,13.6,14.0,14.8,16.3,18.2,20.2,23.4],[13.5,13.7,14.2,14.9,16.5,18.5,20.5,23.8],[14.0,13.8,14.3,15.1,16.7,18.7,20.8,24.2],[14.5,14.0,14.5,15.3,16.9,19.0,21.1,24.5],[15.0,14.2,14.7,15.5,17.2,19.3,21.4,24.9],[15.5,14.4,14.9,15.8,17.4,19.6,21.7,25.2],[16.0,14.6,15.1,16.0,17.7,19.9,22.0,25.5],[16.5,14.9,15.4,16.3,18.0,20.2,22.4,25.8],[17.0,15.1,15.6,16.6,18.3,20.5,22.6,26.0],[17.5,15.4,15.9,16.8,18.6,20.8,22.9,26.3],[18.0,15.6,16.2,17.1,18.9,21.1,23.2,26.6]],"2":[[5.0,11.9,12.1,12.5,13.3,14.3,15.5,18.0],[5.5,11.9,12.2,12.6,13.4,14.4,15.7,18.3],[6.0,12.0,12.2,12.7,13.5,14.5,15.9,18.6],[6.5,12.1,12.3,12.8,13.6,14.7,16.1,18.9],[7.0,12.1,12.4,12.8,13.7,14.9,16.4,19.3],[7.5,12.2,12.5,12.9,13.9,15.1,16.6,19.7],[8.0,12.3,12.6,13.1,14.0,15.3,16.9,20.1],[8.5,12.3,12.7,13.2,14.2,15.6,17.2,20.5],[9.0,12.4,12.8,13.3,14.4,15.8,17.6,21.0],[9.5,12.5,12.9,13.5,14.6,16.1,18.0,21.4],[10.0,12.7,13.1,13.7,14.9,16.5,18.4,21.9],[10.5,12.8,13.2,13.9,15.2,16.8,18.8,22.5],[11.0,13.0,13.4,14.1,15.5,17.2,19.3,23.0],[11.5,13.2,13.7,14.4,15.8,17.6,19.8,23.6],[12.0,13.4,13.9,14.7,16.1,18.0,20.2,24.1],[12.5,13.7,14.2,15.0,16.5,18.4,20.7,24.7],[13.0,13.9,14.4,15.2,16.8,18.8,21.1,25.2],[13.5,14.1,14.6,15.5,17.1,19.1,21.5,25.6],[14.0,14.3,14.9,15.7,17.3,19.4,21.8,25.9],[14.5,14.5,15.1,16.0,17.6,19.7,22.0,26.2],[15.0,14.7,15.2,16.1,17.8,19.9,22.3,26.3],[15.5,14.9,15.4,16.3,18.0,20.1,22.4,26.4],[16.0,15.0,15.6,16.5,18.2,20.3,22.6,26.5],[16.5,15.2,15.8,16.7,18.4,20.4,22.8,26.6],[17.0,15.4,16.0,16.9,18.6,20.6,22.9,26.7],[17.5,15.5,16.1,17.1,18.7,20.8,23.1,26.7],[18.0,15.7,16.3,17.3,18.9,21.0,23.2,26.8]]}}};
+const lmsAt = (tbl, sex, m) => { if (m < 0 || m > 60) return null; const t = GD.who[tbl][sex], i = Math.floor(m), f = m - i, a = t[i], b = t[Math.min(i + 1, 60)]; return a.map((x, k) => x + (b[k] - x) * f); };
+const lmsVal = ([L, M, S], z) => L === 0 ? M * Math.exp(S * z) : M * Math.pow(1 + L * S * z, 1 / L);
+function lmsZ(x, lms, restricted) {
+  const [L, M, S] = lms;
+  let z = L === 0 ? Math.log(x / M) / S : (Math.pow(x / M, L) - 1) / (L * S);
+  if (restricted && Math.abs(z) > 3) {
+    const sd = k => lmsVal(lms, k);
+    if (z > 3) z = 3 + (x - sd(3)) / (sd(3) - sd(2));
+    else z = -3 + (x - sd(-3)) / (sd(-2) - sd(-3));
+  }
+  return z;
+}
+const Z_HW = [-1.8808, -1.2816, -0.6745, 0, 0.6745, 1.2816, 1.8808];
+// IAP BMI columns: 3rd, 5th, 10th, 25th, 50th, then adult-equivalent 23 and 27
+// (71st & 90th centile in boys, 75th & 95th in girls)
+const Z_BMI = { 1: [-1.8808, -1.6449, -1.2816, -0.6745, 0, 0.5534, 1.2816], 2: [-1.8808, -1.6449, -1.2816, -0.6745, 0, 0.6745, 1.6449] };
+function iapRow(ind, sex, y) { if (y < 5 || y > 18) return null; const rows = GD.iap[ind][sex], p = (y - 5) / 0.5, i = Math.floor(p), f = p - i, a = rows[i], b = rows[Math.min(i + 1, rows.length - 1)]; return a.slice(1).map((x, k) => x + (b[k + 1] - x) * f); }
+function iapZ(ind, sex, y, x) {
+  const v = iapRow(ind, sex, y); if (!v) return null;
+  const zs = ind === "bmi" ? Z_BMI[sex] : Z_HW;
+  let i = 0; while (i < v.length - 2 && x > v[i + 1]) i++;
+  return zs[i] + (x - v[i]) * (zs[i + 1] - zs[i]) / (v[i + 1] - v[i]);
+}
+function normCdf(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+const fmtZ = z => z == null || !isFinite(z) ? "—" : (z >= 0 ? "+" : "−") + Math.abs(z).toFixed(1);
+const fmtC = z => { if (z == null || !isFinite(z)) return "—"; const c = normCdf(z) * 100; return c < 0.1 ? "<0.1" : c > 99.9 ? ">99.9" : c < 1 || c > 99 ? c.toFixed(1) : String(Math.round(c)); };
+const sexN = child => child.sex === "F" ? 2 : child.sex === "M" ? 1 : 0;
+
+function assess(child, g) {
+  const sex = sexN(child);
+  const chronoM = ageDays(child.dob, g.date) / MO;
+  const ageM = devAgeMonths(child, g.date);
+  const bmi = g.wt && g.ht ? g.wt / Math.pow(g.ht / 100, 2) : null;
+  const out = { ageM, chronoM, bmi, flags: [], ref: "" };
+  if (!sex) { out.ref = "Set sex to calculate"; return out; }
+  if (ageM < 0) { out.ref = "Before term age: use Fenton / INTERGROWTH charts"; return out; }
+  if (ageM <= 60) {
+    out.ref = "WHO";
+    if (g.wt) out.wz = lmsZ(g.wt, lmsAt("wfa", sex, ageM), true);
+    if (g.ht) out.hz = lmsZ(g.ht, lmsAt("lhfa", sex, ageM), false);
+    if (bmi) out.bz = lmsZ(bmi, lmsAt("bfa", sex, ageM), true);
+    if (g.hc) out.hcz = lmsZ(g.hc, lmsAt("hcfa", sex, ageM), false);
+    if (out.hz < -3) out.flags.push("Severe stunting (L/H < −3 SD)"); else if (out.hz < -2) out.flags.push("Stunting (L/H < −2 SD)");
+    if (out.wz < -3) out.flags.push("Severely underweight (< −3 SD)"); else if (out.wz < -2) out.flags.push("Underweight (< −2 SD)");
+    if (out.bz < -3) out.flags.push("Severe wasting (BMI < −3 SD)"); else if (out.bz < -2) out.flags.push("Wasting (BMI < −2 SD)");
+    if (out.bz > 3) out.flags.push("Obese (BMI > +3 SD)"); else if (out.bz > 2) out.flags.push("Overweight (BMI > +2 SD)");
+    if (out.hcz < -2) out.flags.push("Head circumference < −2 SD"); else if (out.hcz > 2) out.flags.push("Head circumference > +2 SD");
+  } else if (ageM <= 216) {
+    out.ref = "IAP 2015";
+    const y = Math.max(5, ageM / 12);
+    if (g.wt) out.wz = iapZ("weight", sex, y, g.wt);
+    if (g.ht) out.hz = iapZ("height", sex, y, g.ht);
+    if (bmi) {
+      out.bz = iapZ("bmi", sex, y, bmi);
+      const row = iapRow("bmi", sex, y);
+      if (bmi >= row[6]) out.flags.push("Obese (≥ 27 adult-equivalent)");
+      else if (bmi >= row[5]) out.flags.push("Overweight (≥ 23 adult-equivalent)");
+      else if (bmi < row[0]) out.flags.push("BMI < 3rd centile");
+    }
+    if (out.hz < -1.8808) out.flags.push("Height < 3rd centile");
+    if (out.wz < -1.8808) out.flags.push("Weight < 3rd centile");
+  } else out.ref = "Over 18 years";
+  return out;
+}
+function midParental(child) {
+  const f = Number(child.fatherHt), m = Number(child.motherHt);
+  if (!(f > 100 && m > 100) || !sexN(child)) return null;
+  const t = (f + m + (child.sex === "M" ? 13 : -13)) / 2;
+  return { t, lo: t - 8.5, hi: t + 8.5 };
+}
+
+/* =====================================================================
+   5. DEVELOPMENT — six domains, milestone ages and red-flag limits
+   med = age (months) by which about half to three-quarters of children
+   achieve it; lim = age by which nearly all do (not yet after this = red flag).
+   Compiled from: Ghai Essential Pediatrics (10th ed., Development chapter);
+   Nelson Textbook of Pediatrics (22nd ed., Developmental surveillance);
+   Mary Sheridan's "From Birth to Five Years" (5th ed.); Illingworth,
+   "The Development of the Infant and Young Child"; CDC "Learn the Signs.
+   Act Early." (2022); AAP developmental surveillance guidance.
+   ===================================================================== */
+const DOMAINS = [
+  { k: "GM", name: "Gross motor", short: "Gross motor", color: "#3E8E41" },
+  { k: "FM", name: "Fine motor & vision", short: "Fine motor", color: "#2A7AA0" },
+  { k: "RL", name: "Understanding (receptive language)", short: "Understanding", color: "#7B4DB5" },
+  { k: "EL", name: "Talking (expressive language)", short: "Talking", color: "#C0397B" },
+  { k: "SE", name: "Social & emotional", short: "Social", color: "#D9762B" },
+  { k: "CA", name: "Thinking & self-help (cognitive / adaptive)", short: "Thinking", color: "#8A6D1F" }
+];
+const DOM = Object.fromEntries(DOMAINS.map(d => [d.k, d]));
+const MS = [
+  ["gm1", "GM", 1, 3, "Lifts head briefly when on tummy"],
+  ["gm2", "GM", 3, 5, "Holds head steady when held upright (head control)"],
+  ["gm3", "GM", 5, 7, "Rolls over"],
+  ["gm4", "GM", 6, 8, "Sits with support"],
+  ["gm5", "GM", 8, 10, "Sits alone steadily without support"],
+  ["gm6", "GM", 9, 12, "Crawls or creeps"],
+  ["gm7", "GM", 9, 12, "Pulls to stand"],
+  ["gm8", "GM", 10, 13, "Walks holding on to furniture (cruises)"],
+  ["gm9", "GM", 12, 15, "Stands alone"],
+  ["gm10", "GM", 13, 18, "Walks alone"],
+  ["gm11", "GM", 18, 24, "Runs"],
+  ["gm12", "GM", 24, 30, "Kicks a ball"],
+  ["gm13", "GM", 24, 30, "Goes up stairs, two feet per step"],
+  ["gm14", "GM", 30, 36, "Jumps with both feet off the ground"],
+  ["gm15", "GM", 36, 48, "Pedals a tricycle"],
+  ["gm16", "GM", 36, 48, "Goes up stairs, one foot per step"],
+  ["gm17", "GM", 48, 60, "Hops on one foot"],
+  ["gm18", "GM", 60, 72, "Skips"],
+  ["fm1", "FM", 2, 3, "Follows a moving object past the midline"],
+  ["fm2", "FM", 3, 5, "Hands open; brings hands together"],
+  ["fm3", "FM", 4, 6, "Reaches for and grasps a toy"],
+  ["fm4", "FM", 6, 8, "Passes a toy from one hand to the other"],
+  ["fm5", "FM", 9, 11, "Picks up small things with thumb and finger (immature pincer)"],
+  ["fm6", "FM", 12, 15, "Neat pincer grasp; releases objects on request"],
+  ["fm7", "FM", 15, 24, "Scribbles with a crayon"],
+  ["fm8", "FM", 15, 21, "Builds a tower of 2 blocks"],
+  ["fm9", "FM", 24, 30, "Builds a tower of 6 blocks"],
+  ["fm10", "FM", 24, 30, "Copies a vertical line"],
+  ["fm11", "FM", 36, 42, "Copies a circle"],
+  ["fm12", "FM", 48, 54, "Copies a cross (+)"],
+  ["fm13", "FM", 54, 60, "Copies a square"],
+  ["fm14", "FM", 60, 66, "Copies a triangle"],
+  ["fm15", "FM", 60, 72, "Writes own name"],
+  ["rl1", "RL", 1, 3, "Startles or quietens to sounds"],
+  ["rl2", "RL", 4, 6, "Turns head towards a voice"],
+  ["rl3", "RL", 9, 12, "Responds to own name"],
+  ["rl4", "RL", 9, 12, "Understands “no”"],
+  ["rl5", "RL", 12, 15, "Follows a simple request with a gesture (“give me”)"],
+  ["rl6", "RL", 15, 18, "Follows a one-step command without a gesture"],
+  ["rl7", "RL", 18, 24, "Points to 2 or more body parts when asked"],
+  ["rl8", "RL", 18, 24, "Points to pictures in a book when named"],
+  ["rl9", "RL", 24, 30, "Follows two-step commands"],
+  ["rl10", "RL", 30, 36, "Understands in / on / under"],
+  ["rl11", "RL", 36, 42, "Answers simple “what” and “where” questions"],
+  ["rl12", "RL", 48, 54, "Answers “why” questions; understands same and different"],
+  ["rl13", "RL", 48, 60, "Follows three-step commands"],
+  ["el1", "EL", 2, 4, "Coos (vowel sounds)"],
+  ["el2", "EL", 6, 8, "Babbles single syllables (ba, da)"],
+  ["el3", "EL", 9, 12, "Babbles “mama / dada” (not yet meaningful)"],
+  ["el4", "EL", 12, 16, "Says 1–2 meaningful words"],
+  ["el5", "EL", 18, 21, "Says 8–10 words"],
+  ["el6", "EL", 24, 27, "Joins two words (“more milk”)"],
+  ["el7", "EL", 24, 30, "Uses about 50 words; half of speech understood by strangers"],
+  ["el8", "EL", 30, 36, "Says 3-word sentences; says own name"],
+  ["el9", "EL", 36, 42, "Asks “what / where / why” questions"],
+  ["el10", "EL", 36, 48, "Speech mostly understood by strangers"],
+  ["el11", "EL", 48, 54, "Tells a simple story in sentences of 4+ words"],
+  ["el12", "EL", 60, 72, "Speaks fluently; describes past events"],
+  ["se1", "SE", 2, 3, "Social smile"],
+  ["se2", "SE", 3, 5, "Recognises mother"],
+  ["se3", "SE", 4, 6, "Laughs aloud"],
+  ["se4", "SE", 8, 12, "Shows stranger anxiety"],
+  ["se5", "SE", 10, 12, "Waves bye-bye"],
+  ["se6", "SE", 10, 13, "Plays pat-a-cake / peek-a-boo"],
+  ["se7", "SE", 14, 18, "Points to show you something interesting (joint attention)"],
+  ["se8", "SE", 18, 24, "Pretend play (feeds a doll, talks on a toy phone)"],
+  ["se9", "SE", 24, 30, "Plays alongside other children"],
+  ["se10", "SE", 36, 42, "Takes turns and shares"],
+  ["se11", "SE", 48, 54, "Plays cooperatively; has a friend"],
+  ["se12", "SE", 60, 66, "Follows rules in group games"],
+  ["ca1", "CA", 8, 10, "Looks for a dropped toy"],
+  ["ca2", "CA", 9, 12, "Finds a toy hidden under a cloth (object permanence)"],
+  ["ca3", "CA", 12, 18, "Drinks from a cup"],
+  ["ca4", "CA", 15, 20, "Feeds self with a spoon (some spilling)"],
+  ["ca5", "CA", 18, 24, "Copies household tasks"],
+  ["ca6", "CA", 24, 36, "Tells you when wet or needs the toilet"],
+  ["ca7", "CA", 36, 42, "Knows own full name, age and whether boy or girl"],
+  ["ca8", "CA", 42, 54, "Names 3 or more colours"],
+  ["ca9", "CA", 48, 54, "Counts 4–5 objects correctly"],
+  ["ca10", "CA", 48, 60, "Dresses and undresses with little help"],
+  ["ca11", "CA", 60, 72, "Counts 10 or more objects; knows home address or area"]
+].map(([id, d, med, lim, t]) => ({ id, d, med, lim, t }));
+const MS_BY = Object.fromEntries(MS.map(m => [m.id, m]));
+const MAX_MS_AGE = 72;
+
+// Developmental age in one domain on a date: age of the most advanced milestone
+// achieved; if every milestone typical for the child's age is achieved, at least
+// the child's age. null when no milestone in the domain is expected yet.
+function daAt(child, dom, date, ageM) {
+  const items = MS.filter(m => m.d === dom);
+  if (!items.some(m => m.med <= ageM)) return null;
+  let hi = 0, allBelow = true;
+  items.forEach(m => { const r = child.ms[m.id], ok = r?.date && r.date <= date; if (ok && m.med > hi) hi = m.med; if (!ok && m.med <= ageM) allBelow = false; });
+  return allBelow ? Math.max(hi, Math.round(ageM * 2) / 2) : hi;
+}
+function makeSnapshot(child, date, extra = {}) {
+  const ageM = Math.max(0, devAgeMonths(child, date)), da = {};
+  DOMAINS.forEach(d => { da[d.k] = daAt(child, d.k, date, ageM); });
+  return { id: uid(), date, ageM, da, ...extra };
+}
+function devStatus(child) {
+  const age = devAgeMonths(child);
+  const checks = [...(child.devChecks || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const latest = checks[checks.length - 1] || null;
+  const assessed = checks.length > 0 || Object.keys(child.ms).length > 0;
+  const flags = [];
+  if (assessed && age <= MAX_MS_AGE + 12) MS.forEach(m => { if (!child.ms[m.id]?.date && age > m.lim) flags.push(m); });
+  const other = [];
+  if (latest?.regression) other.push("Loss of skills (regression) reported");
+  if (latest?.mchat != null && latest.mchat >= 3) other.push(`M-CHAT-R score ${latest.mchat}`);
+  const inRange = age >= 1 && age <= MAX_MS_AGE;
+  const gap = latest ? daysBetween(latest.date, todayISO()) : Infinity;
+  const due = inRange && gap > (age < 24 ? 90 : 180);
+  return { age, latest, checks, flags, other, due, inRange, any: flags.length + other.length > 0 };
+}
+const dq = (da, age) => da != null && age > 0.5 ? Math.round(da / age * 100) : null;
+
+// Bar profile: developmental age per domain against corrected age
+function devProfileSVG(child, snap) {
+  const W = 760, rowH = 34, ml = 170, mr = 70, H = DOMAINS.length * rowH + 46;
+  const age = snap ? snap.ageM : Math.max(0, devAgeMonths(child));
+  const maxX = Math.max(12, Math.ceil(Math.max(age, ...DOMAINS.map(d => snap?.da[d.k] || 0)) / 6) * 6 + 6);
+  const X = v => ml + v / maxX * (W - ml - mr);
+  let g = "";
+  for (let x = 0; x <= maxX; x += maxX > 48 ? 12 : 6) g += `<line x1="${X(x)}" x2="${X(x)}" y1="20" y2="${H - 24}" stroke="#E6E9E0"/><text x="${X(x)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#556">${x}m</text>`;
+  const bars = DOMAINS.map((d, i) => {
+    const y = 24 + i * rowH, raw = snap?.da[d.k], v = raw || 0, q = dq(raw, age);
+    return `<text x="${ml - 8}" y="${y + 17}" text-anchor="end" font-size="12" fill="#223">${d.short}</text>
+      <rect x="${ml}" y="${y + 4}" width="${Math.max(0, X(v) - ml)}" height="20" rx="4" fill="${d.color}"><title>${d.name}: developmental age ${v} m</title></rect>
+      <text x="${X(v) + 6}" y="${y + 18}" font-size="12" fill="#223" font-weight="700">${raw == null ? "not yet measurable" : `${v} m${q != null ? ` · DQ ${q}` : ""}`}</text>`;
+  }).join("");
+  const ax = X(age), a70 = X(age * 0.7);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Developmental profile"><rect width="${W}" height="${H}" fill="#fff"/>${g}
+    <rect x="${a70}" y="20" width="${ax - a70}" height="${H - 44}" fill="#F4C430" opacity=".16"/>
+    <line x1="${ax}" x2="${ax}" y1="16" y2="${H - 24}" stroke="#1F2617" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="${ax}" y="13" font-size="11" text-anchor="middle" fill="#1F2617" font-weight="700">age ${age.toFixed(1)} m</text>
+    <line x1="${a70}" x2="${a70}" y1="20" y2="${H - 24}" stroke="#D9653B" stroke-width="1.5" stroke-dasharray="2 3"/>${bars}</svg>`;
+}
+// Progress over time: developmental age vs age, one line per domain
+function devProgressSVG(child) {
+  const checks = [...child.devChecks].sort((a, b) => a.date.localeCompare(b.date));
+  if (!checks.length) return "";
+  const W = 760, H = 380, ml = 48, mr = 130, mt = 16, mb = 36, pw = W - ml - mr, ph = H - mt - mb;
+  const maxA = Math.max(12, Math.ceil(Math.max(...checks.map(c => c.ageM), ...checks.flatMap(c => Object.values(c.da).filter(v => v != null))) / 6) * 6);
+  const X = v => ml + v / maxA * pw, Y = v => mt + ph - v / maxA * ph;
+  let g = "";
+  const step = maxA > 48 ? 12 : 6;
+  for (let v = 0; v <= maxA; v += step) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${mt + ph}" stroke="#E6E9E0"/><text x="${X(v)}" y="${mt + ph + 15}" font-size="11" text-anchor="middle" fill="#556">${v}</text><line x1="${ml}" x2="${ml + pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E6E9E0"/><text x="${ml - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#556">${v}</text>`;
+  const ref = `<polygon points="${X(0)},${Y(0)} ${X(maxA)},${Y(maxA)} ${X(maxA)},${Y(maxA * 0.7)}" fill="#F4C430" opacity=".14"/>
+    <line x1="${X(0)}" y1="${Y(0)}" x2="${X(maxA)}" y2="${Y(maxA)}" stroke="#1F2617" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <line x1="${X(0)}" y1="${Y(0)}" x2="${X(maxA)}" y2="${Y(maxA * 0.7)}" stroke="#D9653B" stroke-width="1.4" stroke-dasharray="2 3"/>
+    <text x="${X(maxA) + 4}" y="${Y(maxA) + 4}" font-size="11" fill="#1F2617">expected</text><text x="${X(maxA) + 4}" y="${Y(maxA * 0.7) + 4}" font-size="11" fill="#D9653B">DQ 70</text>`;
+  const lines = DOMAINS.map((d, i) => {
+    const pts = checks.filter(c => c.da[d.k] != null).map(c => [X(c.ageM), Y(c.da[d.k]), c]);
+    const path = pts.map((p, j) => `${j ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+    return `<path d="${path}" fill="none" stroke="${d.color}" stroke-width="2.2"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${d.color}"><title>${d.short}: ${p[2].da[d.k]} m at age ${p[2].ageM.toFixed(1)} m (${fmtDate(p[2].date)})</title></circle>`).join("")}`;
+  }).join("");
+  const ly = mt + ph - DOMAINS.length * 18;
+  const legend = DOMAINS.map((d, i) => `<rect x="${ml + pw + 14}" y="${ly + i * 18}" width="12" height="4" fill="${d.color}"/><text x="${ml + pw + 30}" y="${ly + 6 + i * 18}" font-size="11" fill="#223">${d.short}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Developmental progress over time"><rect width="${W}" height="${H}" fill="#fff"/>${g}${ref}${lines}${legend}
+    <text x="${ml + pw / 2}" y="${H - 4}" font-size="11" text-anchor="middle" fill="#556">Age${correctionDays(child) ? " (corrected under 2 y)" : ""} in months</text>
+    <text x="12" y="${mt + ph / 2}" font-size="11" fill="#556" transform="rotate(-90 12 ${mt + ph / 2})" text-anchor="middle">Developmental age (months)</text></svg>`;
+}
+
+
+function growthSVG(c, ind, ref) {
+  const sex = sexN(c); if (!sex) return "";
+  const W = 760, H = 430, ml = 50, mr = 70, mt = 18, mb = 42, pw = W - ml - mr, ph = H - mt - mb;
+  const who = ref === "WHO";
+  const lastAge = Math.max(devAgeMonths(c), ...c.growth.map(g => devAgeMonths(c, g.date)));
+  const xMin = who ? 0 : 5, xMax = who ? Math.min(60, Math.max(12, Math.ceil((lastAge + 3) / 6) * 6)) : 18; // months (WHO) or years (IAP)
+  const tbl = { wt: "wfa", ht: "lhfa", bmi: "bfa", hc: "hcfa" }[ind], iapInd = { wt: "weight", ht: "height", bmi: "bmi" }[ind];
+  let lines = [];
+  if (who) {
+    [[-1.8808, "3rd"], [-1.0364, "15th"], [0, "50th"], [1.0364, "85th"], [1.8808, "97th"]].forEach(([z, lab]) => {
+      const pts = []; for (let m = 0; m <= xMax + 0.01; m += 0.5) pts.push([m, lmsVal(lmsAt(tbl, sex, m), z)]);
+      lines.push({ pts, lab, main: z === 0, red: Math.abs(z) > 1.8 });
+    });
+  } else {
+    const labs = ind === "bmi" ? ["3rd", "5th", "10th", "25th", "50th", "23 adult-eq", "27 adult-eq"] : ["3rd", "10th", "25th", "50th", "75th", "90th", "97th"];
+    labs.forEach((lab, k) => { const pts = []; for (let y = 5; y <= 18.001; y += 0.5) pts.push([y, iapRow(iapInd, sex, y)[k]]); lines.push({ pts, lab, main: lab === "50th", red: lab === "3rd" || lab === "97th" || lab.includes("adult") }); });
+  }
+  const kids = [...c.growth].sort((a, b) => a.date.localeCompare(b.date)).map(g => {
+    const am = devAgeMonths(c, g.date), val = ind === "bmi" ? (g.wt && g.ht ? g.wt / Math.pow(g.ht / 100, 2) : null) : g[ind];
+    return { x: who ? am : am / 12, y: val, date: g.date };
+  }).filter(p => p.y && p.x >= xMin - 0.01 && p.x <= xMax + 0.01);
+  const ys = [...lines.flatMap(l => l.pts.map(p => p[1])), ...kids.map(p => p.y)];
+  const mp = ind === "ht" && !who ? midParental(c) : null;
+  if (mp) ys.push(mp.lo, mp.hi);
+  let yMin = Math.min(...ys), yMax = Math.max(...ys); const padY = (yMax - yMin) * 0.04; yMin -= padY; yMax += padY;
+  const X = x => ml + (x - xMin) / (xMax - xMin) * pw, Yp = y => mt + ph - (y - yMin) / (yMax - yMin) * ph;
+  const step = (yMax - yMin) > 120 ? 20 : (yMax - yMin) > 50 ? 10 : (yMax - yMin) > 20 ? 5 : (yMax - yMin) > 8 ? 2 : 1;
+  let grid = "";
+  for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) grid += `<line x1="${ml}" x2="${ml + pw}" y1="${Yp(y)}" y2="${Yp(y)}" stroke="#E6E9E0"/><text x="${ml - 6}" y="${Yp(y) + 4}" text-anchor="end" font-size="11" fill="#556">${y}</text>`;
+  const xStep = who ? (xMax <= 24 ? 2 : 6) : 1;
+  const xs = Array.from({ length: Math.floor((xMax - xMin) / xStep) + 1 }, (_, i) => xMin + i * xStep);
+  xs.forEach(x => { grid += `<line x1="${X(x)}" x2="${X(x)}" y1="${mt}" y2="${mt + ph}" stroke="#E6E9E0"/><text x="${X(x)}" y="${mt + ph + 16}" text-anchor="middle" font-size="11" fill="#556">${who ? (x % 12 === 0 ? x / 12 + "y" : x + "m") : x + "y"}</text>`; });
+  const path = pts => pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Yp(p[1]).toFixed(1)}`).join("");
+  const curves = lines.map(l => `<path d="${path(l.pts)}" fill="none" stroke="${l.red ? "#D9653B" : l.main ? "#2E7D32" : "#8BA27A"}" stroke-width="${l.main ? 2.2 : 1.3}" ${l.lab.includes("adult") ? 'stroke-dasharray="5 4"' : ""}/>`).join("");
+  const labelsRaw = lines.map(l => ({ y: Yp(l.pts[l.pts.length - 1][1]), t: l.lab }));
+  labelsRaw.sort((a, b) => a.y - b.y); for (let i = 1; i < labelsRaw.length; i++) if (labelsRaw[i].y - labelsRaw[i - 1].y < 12) labelsRaw[i].y = labelsRaw[i - 1].y + 12;
+  const labels = labelsRaw.map(l => `<text x="${ml + pw + 5}" y="${l.y + 4}" font-size="11" fill="#445">${l.t}</text>`).join("");
+  const kidPath = kids.length > 1 ? `<path d="${path(kids.map(k => [k.x, k.y]))}" fill="none" stroke="#1F2617" stroke-width="2.4"/>` : "";
+  const dots = kids.map(k => `<circle cx="${X(k.x)}" cy="${Yp(k.y)}" r="4.5" fill="#F4C430" stroke="#1F2617" stroke-width="2"><title>${fmtDate(k.date)}: ${k.y.toFixed(1)}</title></circle>`).join("");
+  const mpBar = mp ? `<line x1="${X(17.8)}" x2="${X(17.8)}" y1="${Yp(mp.hi)}" y2="${Yp(mp.lo)}" stroke="#7B4DB5" stroke-width="5" stroke-linecap="round"><title>Mid-parental target ${mp.t.toFixed(1)} cm (±8.5)</title></line>` : "";
+  const unit = { wt: "Weight (kg)", ht: who ? "Length / height (cm)" : "Height (cm)", bmi: "BMI (kg/m²)", hc: "Head circumference (cm)" }[ind];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit} chart">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${grid}${curves}${labels}${mpBar}${kidPath}${dots}
+    <text x="${ml}" y="12" font-size="12" font-weight="700" fill="#1F2617">${unit} · ${who ? "WHO Child Growth Standards 0–5 y" : "IAP 2015 charts 5–18 y"} · ${sex === 1 ? "Boys" : "Girls"}</text>
+    <text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#556">Age${correctionDays(c) ? " (corrected under 2 y)" : ""}</text></svg>`;
+}
+
+function scoreBand(v) { const n = Number(v); if (v === "" || !isFinite(n)) return ""; if (n >= 130) return "Very superior"; if (n >= 120) return "Superior"; if (n >= 110) return "High average"; if (n >= 90) return "Average"; if (n >= 80) return "Low average"; if (n >= 70) return "Borderline"; if (n >= 50) return "Mild ID range"; if (n >= 35) return "Moderate ID range"; return "Severe range"; }
+
+const DEFAULT_SETTINGS = { clinicName: "", doctorName: "", degrees: "", regNo: "", clinicPhone: "", clinicEmail: "", address: "", logo: "", autoLockMin: 5, jeDefault: false };
+const logoImg = (h = 40) => { const l = safeImg(state?.settings?.logo); return l ? `<img src="${l}" alt="Clinic logo" style="height:${h}px; width:auto; max-width:${h * 3}px; border-radius:6px; background:#fff; object-fit:contain;" />` : ""; };
+function letterhead(dark) {
+  const s = state.settings, ink = dark ? "#1F2617" : "var(--gold)";
+  return `<div style="display:flex; gap:14px; align-items:center;">${logoImg(56)}<div><div style="font-size:20px; font-weight:800; color:${ink}; line-height:1.15;">${esc(s.clinicName || "Clinic name")}</div>
+    <div style="font-weight:700;">${esc(s.doctorName || "Doctor name")}${s.degrees ? ", " + esc(s.degrees) : ""}</div>
+    <div class="small">${[s.regNo && "Reg. No. " + esc(s.regNo), s.clinicPhone && "Ph: " + esc(s.clinicPhone), s.clinicEmail && esc(s.clinicEmail)].filter(Boolean).join(" · ")}</div>
+    ${s.address ? `<div class="small" style="white-space:pre-line;">${esc(s.address)}</div>` : ""}</div></div>`;
+}
+
+function normalizeChild(c) {
+  const n = {
+    id: uid(), name: "", sex: "", dob: todayISO(), gaWeeks: 40, birthWt: "", parentName: "", relation: "Mother", phone: "", email: "",
+    fatherHt: "", motherHt: "", schedule: "IAP", jeEndemic: false, optedOut: false, optOutReason: "",
+    consent: {}, doses: {}, otherDoses: [], growth: [], ms: {}, msNo: {}, devChecks: [], legacyMilestones: null, psych: [], visits: [], photos: {}, messages: [], history: [], parentPhones: [],
+    createdAt: todayISO(), ...c
+  };
+  if (!/^[A-Za-z0-9_-]+$/.test(n.id)) n.id = uid();
+  if (n.schedule !== "UIP") n.schedule = "IAP";
+  if (!Array.isArray(n.parentPhones)) n.parentPhones = [];
+  return n;
+}
+
+// One close-up photo at birth and one per birthday (1–18 y).
+const PHOTO_SLOTS = ["Birth", ...Array.from({ length: 18 }, (_, i) => `${i + 1} y`)];
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+// Parents may send the birthday photo from the birthday until 30 days after it.
+function birthdayPhotoWindow(c, on = todayISO()) {
+  const n = calMonths(c.dob, on) / 12 | 0; if (n < 1 || n > 18) return null;
+  const from = addMonthsISO(c.dob, n * 12), to = addDays(from, 30);
+  return on >= from && on <= to ? { n, slot: `${n} y`, from, to } : null;
+}
+// Indian mobile numbers in the +91XXXXXXXXXX form Firebase phone sign-in uses.
+function e164(p) { const d = waNumber(p); return /^91[6-9]\d{9}$/.test(d) ? "+" + d : ""; }
+const slotTimes = (start, end, mins) => { const out = []; const toM = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; }; for (let t = toM(start); t + mins <= toM(end); t += mins) out.push(pad2(Math.floor(t / 60)) + ":" + pad2(t % 60)); return out; };
+const fmtTime = t => { const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${pad2(m)} ${h < 12 ? "AM" : "PM"}`; };
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const nowISO = () => new Date().toISOString();
+const fmtStamp = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); };
+
+
+/* =====================================================================
+   PARENTS' APP
+   Signs in with the parent's mobile number (OTP). Firestore rules let the
+   parent see only children whose record lists that number.
+   ===================================================================== */
+const PCFG_KEY = "ppc-parent-config-v1";
+let FBX = null, auth = null, db = null;
+let state = { settings: { ...DEFAULT_SETTINGS }, children: [], sessions: [], claims: [], bookings: [], inbox: [], msgs: {}, photos: {} };
+let ui = { tab: "home", cid: null, day: null, chart: "wt" };
+let unsubs = [], msgUnsubs = {}, confirmation = null, seenMsgs = {}, firstMsgLoad = {};
+const D = (...p) => FBX.doc(db, ...p), C = (...p) => FBX.collection(db, ...p);
+
+function readConfig() {
+  const m = location.hash.match(/c=([A-Za-z0-9+/_-]+)/);
+  if (m) { try { const cfg = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); if (cfg.apiKey && cfg.projectId) { localStorage.setItem(PCFG_KEY, JSON.stringify(cfg)); history.replaceState(null, "", location.pathname); return cfg; } } catch (e) {} }
+  try { return JSON.parse(localStorage.getItem(PCFG_KEY) || "null"); } catch (e) { return null; }
+}
+const me = () => auth?.currentUser;
+const child = () => state.children.find(c => c.id === ui.cid) || state.children[0] || null;
+const first = c => esc(String(c?.name || "").split(" ")[0]);
+
+async function boot() {
+  const cfg = readConfig();
+  if (!cfg) { $("root").innerHTML = `<div class="card"><h2>Clinic link needed</h2><p>Please open this app from the link your child's doctor sent you on WhatsApp or SMS.</p></div>`; return; }
+  try {
+    FBX = await import("./fb.js");
+    const app = FBX.initializeApp(cfg); auth = FBX.getAuth(app); db = FBX.getFirestore(app);
+    if (cfg.emulator) { FBX.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); FBX.connectFirestoreEmulator(db, "127.0.0.1", 8080); auth.settings.appVerificationDisabledForTesting = true; }
+    auth.languageCode = "en";
+  } catch (e) { $("root").innerHTML = `<div class="card"><h2>Could not start</h2><p class="muted">${esc(e.message || e)}</p></div>`; return; }
+  FBX.getDoc(D("clinic", "public")).then(s => { if (s.exists()) { state.settings = { ...DEFAULT_SETTINGS, ...s.data() }; if (!me()) renderLogin(); } }).catch(() => {});
+  FBX.onAuthStateChanged(auth, u => { if (u && u.phoneNumber) start(); else { stop(); renderLogin(); } });
+}
+
+/* ---------- sign in ---------- */
+function clinicHead() {
+  const s = state.settings;
+  return `<div class="ptop"><div class="row" style="flex-wrap:nowrap; gap:10px;">${logoImg(40)}<div><div class="cn">${esc(s.clinicName || "Your child's clinic")}</div><div class="small muted">${esc(s.doctorName || "")}${s.degrees ? ", " + esc(s.degrees) : ""}</div></div></div>${me() ? `<button class="ghost sm" onclick="menu()">⋮</button>` : ""}</div>`;
+}
+function renderLogin(step, err) {
+  $("nav").classList.add("hidden");
+  $("root").innerHTML = `${clinicHead()}
+    <div class="card"><h2>My child's health card</h2>
+      <p class="muted">Vaccines, growth, development and appointments, shared with your child's doctor.</p>
+      ${step !== "otp" ? `
+        <label class="f" for="lgPhone">Your mobile number (the one you gave the clinic)</label>
+        <div class="row" style="flex-wrap:nowrap;"><span class="bigin">+91</span><input id="lgPhone" class="bigin" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98xxxxxxxx" /></div>
+        <div class="err">${esc(err || "")}</div>
+        <button id="lgSend" style="width:100%; margin-top:10px;">Send OTP</button>
+        <p class="small muted" style="margin-top:10px;">You'll get a 6-digit code by SMS. Your child's records are visible only to mobile numbers the clinic has linked to your child.</p>`
+      : `
+        <label class="f" for="lgCode">Enter the 6-digit code sent to ${esc(ui.phone)}</label>
+        <input id="lgCode" class="otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+        <div class="err">${esc(err || "")}</div>
+        <button id="lgVerify" style="width:100%; margin-top:10px;">Verify</button>
+        <button class="ghost sm" style="margin-top:10px;" onclick="renderLogin()">Change number</button>`}
+    </div>
+    <p class="small muted">By signing in you agree that the clinic keeps your child's health record in its secure online records (Google Firebase, Mumbai) for your child's care, as in the consent you signed. Ask the clinic to correct or delete it at any time.</p>`;
+  if (step !== "otp") {
+    $("lgPhone").focus();
+    $("lgSend").onclick = async () => {
+      const ph = e164($("lgPhone").value); if (!ph) return renderLogin(null, "Enter your 10-digit mobile number.");
+      ui.phone = ph; $("lgSend").disabled = true; $("lgSend").textContent = "Sending…";
+      try {
+        window._rv?.clear?.(); $("recap").innerHTML = `<div id="rcBox"></div>`;
+        window._rv = new FBX.RecaptchaVerifier(auth, "rcBox", { size: "invisible" });
+        confirmation = await FBX.signInWithPhoneNumber(auth, ph, window._rv);
+        renderLogin("otp");
+      } catch (e) {
+        renderLogin(null, e.code === "auth/too-many-requests" ? "Too many tries. Please wait a while and try again." : e.code === "auth/invalid-phone-number" ? "That number isn't valid." : e.code === "auth/unauthorized-domain" ? "This web address isn't allowed yet. Please tell the clinic." : e.code === "auth/billing-not-enabled" || e.code === "auth/operation-not-allowed" ? "SMS sign-in isn't switched on yet. Please tell the clinic." : "Could not send the code: " + (e.code || e.message));
+      }
+    };
+    $("lgPhone").onkeydown = e => { if (e.key === "Enter") $("lgSend").click(); };
+  } else {
+    $("lgCode").focus();
+    $("lgVerify").onclick = async () => {
+      const code = $("lgCode").value.trim(); if (!/^\d{6}$/.test(code)) return renderLogin("otp", "Enter the 6 digits.");
+      $("lgVerify").disabled = true;
+      try { await confirmation.confirm(code); } catch (e) { renderLogin("otp", e.code === "auth/invalid-verification-code" ? "That code is not right. Check the SMS and try again." : e.code === "auth/code-expired" ? "The code expired. Go back and send a new one." : "Could not verify: " + (e.code || e.message)); }
+    };
+    $("lgCode").onkeydown = e => { if (e.key === "Enter") $("lgVerify").click(); };
+  }
+}
+window.renderLogin = renderLogin;
+
+/* ---------- live data ---------- */
+function start() {
+  stop();
+  const u = me(), today = todayISO();
+  $("root").innerHTML = `${clinicHead()}<p class="muted">Opening your child's card…</p>`;
+  state.loaded = false;
+  unsubs.push(FBX.onSnapshot(D("clinic", "public"), s => { if (s.exists()) state.settings = { ...DEFAULT_SETTINGS, ...s.data() }; render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("children"), FBX.where("parentPhones", "array-contains", u.phoneNumber)), snap => {
+    state.children = snap.docs.map(d => normalizeChild({ ...d.data(), id: d.id })).sort((a, b) => a.dob.localeCompare(b.dob));
+    state.loaded = true;
+    if (!state.children.find(c => c.id === ui.cid)) ui.cid = state.children[0]?.id || null;
+    state.children.forEach(watchChild);
+    render();
+  }, e => { $("root").innerHTML = `${clinicHead()}<div class="card"><h3>Could not open records</h3><p class="muted">${esc(e.code || e.message)}</p></div>`; }));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("sessions"), FBX.where("date", ">=", today)), snap => { state.sessions = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id)); render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("claims"), FBX.where("date", ">=", today)), snap => { state.claims = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("bookings"), FBX.where("uid", "==", u.uid)), snap => { state.bookings = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {}));
+  unsubs.push(FBX.onSnapshot(FBX.query(C("inbox"), FBX.where("uid", "==", u.uid)), snap => { state.inbox = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.at).localeCompare(String(a.at))); render(); }, () => {}));
+}
+function watchChild(c) {
+  if (msgUnsubs[c.id]) return;
+  firstMsgLoad[c.id] = true;
+  msgUnsubs[c.id] = [
+    FBX.onSnapshot(FBX.query(C("children", c.id, "messages"), FBX.orderBy("at", "asc")), snap => {
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const fresh = list.filter(m => m.from === "doctor" && !m.readByParent && !(seenMsgs[m.id]));
+      if (!firstMsgLoad[c.id] && fresh.length) { const m = fresh[fresh.length - 1]; notify(`Message from ${state.settings.doctorName || "the clinic"}`, m.text); toast("New message from the clinic"); }
+      fresh.forEach(m => seenMsgs[m.id] = 1);
+      firstMsgLoad[c.id] = false;
+      state.msgs[c.id] = list; render();
+    }, () => {}),
+    FBX.onSnapshot(C("children", c.id, "media"), snap => { const p = {}; snap.forEach(d => { const v = d.data(); if (d.id.startsWith("photo_") && safeImg(v.data)) p[v.slot] = v.data; }); state.photos[c.id] = p; render(); }, () => {})
+  ];
+}
+function stop() { unsubs.forEach(u => u()); unsubs = []; Object.values(msgUnsubs).forEach(a => a.forEach(u => u())); msgUnsubs = {}; state = { ...state, children: [], sessions: [], claims: [], bookings: [], inbox: [], msgs: {}, photos: {} }; }
+function notify(title, body) {
+  try { if ("Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then(r => r.showNotification(title, { body: String(body).slice(0, 140), icon: "icon-192.png", tag: "clinic-msg" })).catch(() => new Notification(title, { body })); } catch (e) {}
+}
+const unreadFor = c => (state.msgs[c.id] || []).filter(m => m.from === "doctor" && !m.readByParent).length;
+
+/* ---------- shell ---------- */
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  vax: '<path d="M18 2l4 4M17 7l-9.5 9.5L5 19l-3 3M15 5l4 4M11 9l4 4M8 12l4 4"/>',
+  grow: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>',
+  book: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>'
+};
+function renderNav() {
+  const c = child(), un = c ? unreadFor(c) : 0;
+  $("nav").classList.remove("hidden");
+  $("nav").innerHTML = [["home", "Home"], ["vax", "Vaccines"], ["grow", "Growth"], ["book", "Book"], ["msg", "Messages"]].map(([k, l]) => `<button class="${ui.tab === k ? "on" : ""}" onclick="tab('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}${k === "msg" && un ? `<span class="dot">${un}</span>` : ""}</button>`).join("");
+}
+window.tab = k => { ui.tab = k; render(true); window.scrollTo(0, 0); };
+window.pickChild = id => { ui.cid = id; render(true); };
+function render(force) {
+  if (!me() || !FBX) return;
+  const a = document.activeElement;
+  if (force === true) a?.blur?.();
+  else if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && a.type !== "checkbox" && $("root").contains(a)) { clearTimeout(render.t); render.t = setTimeout(render, 1500); return; }
+  else if ($("dialog").classList.contains("open")) { clearTimeout(render.t); render.t = setTimeout(render, 1500); return; }
+  if (!state.loaded) return;
+  const c = child();
+  if (!c) { $("nav").classList.add("hidden"); $("root").innerHTML = `${clinicHead()}<div class="card"><h3>No child linked to ${esc(me().phoneNumber)}</h3><p>Please ask the clinic to add this mobile number to your child's record. Then reopen the app.</p>${state.settings.clinicPhone ? `<a class="btn" href="tel:${esc(state.settings.clinicPhone)}">Call the clinic</a>` : ""}</div>`; return; }
+  renderNav();
+  const kids = state.children.length > 1 ? `<div class="kids">${state.children.map(k => `<button class="chip ${k.id === c.id ? "on" : ""}" onclick="pickChild('${k.id}')">${esc(k.name.split(" ")[0])}${unreadFor(k) ? " •" : ""}</button>`).join("")}</div>` : "";
+  const notice = state.settings.notice?.text ? `<div class="note"><b>Notice from the clinic:</b> ${esc(state.settings.notice.text)}</div>` : "";
+  $("root").innerHTML = clinicHead() + kids + ({ home: pHome, vax: pVax, grow: pGrow, book: pBook, msg: pMsg }[ui.tab] || pHome)(c, notice);
+  if (ui.tab === "msg") { const box = $("chatEnd"); box?.scrollIntoView({ block: "end" }); markRead(c); }
+}
+
+/* ---------- home ---------- */
+function latestPhoto(c) { const p = state.photos[c.id] || {}; const k = [...PHOTO_SLOTS].reverse().find(s => p[s]); return k ? p[k] : ""; }
+function nextDoses(c, n = 3) { return scheduleFor(c).map(v => ({ v, d: doseInfo(c, v) })).filter(x => ["due", "overdue", "upcoming"].includes(x.d.key)).sort((a, b) => a.d.due.localeCompare(b.d.due)).slice(0, n); }
+function myNextBooking(c) { return state.bookings.filter(b => b.childId === c.id && b.date >= todayISO() && b.status === "booked").sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot))[0]; }
+function pHome(c, notice) {
+  const ph = safeImg(latestPhoto(c)), next = nextDoses(c), bk = myNextBooking(c), un = unreadFor(c);
+  const sched = scheduleFor(c).map(v => doseInfo(c, v)), given = sched.filter(d => d.key === "given").length, applicable = sched.filter(d => !["notreq", "missed"].includes(d.key)).length;
+  const ds = devStatus(c), last = [...c.growth].sort((a, b) => a.date.localeCompare(b.date)).pop(), a = last && sexN(c) ? assess(c, last) : null;
+  return `${notice}
+    <div class="card"><div class="hero">${ph ? `<img src="${ph}" alt="" />` : `<div class="av">${first(c).charAt(0)}</div>`}<div><h2 style="margin:0;">${esc(c.name)}</h2><div class="muted">${ageText(c.dob)} old · born ${fmtDate(c.dob)}</div></div></div></div>
+    ${birthdayCard(c)}
+    ${un ? `<div class="card" onclick="tab('msg')" style="cursor:pointer;"><b class="gold">💬 ${un} new message${un > 1 ? "s" : ""} from ${esc(state.settings.doctorName || "the clinic")}</b><p class="small muted" style="margin:4px 0 0;">Tap to read</p></div>` : ""}
+    <div class="card"><div class="spread"><h3 style="margin:0;">Next vaccines</h3><span class="small muted">${given} of ${applicable} done</span></div>
+      ${next.length ? next.map(x => `<div class="vrow"><span class="${x.v.uip ? "uip" : ""}">${esc(x.v.name)}${x.v.uip ? ` <span class="badge b-gold">GOVT</span>` : ""}</span><span class="st-${x.d.key} small" style="text-align:right;">${x.d.key === "overdue" ? "Overdue" : fmtDate(x.d.due)}</span></div>`).join("") : `<p>All vaccines are done for now. Well done!</p>`}
+      ${bk ? `<p class="small" style="margin-top:8px;">📅 Booked: <b>${fmtDate(bk.date)}, ${fmtTime(bk.slot)}</b></p>` : next.length && state.sessions.some(s => s.open) ? `<button style="width:100%; margin-top:10px;" onclick="tab('book')">Book a vaccination slot</button>` : ""}</div>
+    ${last ? `<div class="card"><div class="spread"><h3 style="margin:0;">Growth</h3><button class="ghost sm" onclick="tab('grow')">Charts</button></div><p style="margin-top:6px;">${fmtDate(last.date)}: ${last.wt ? last.wt + " kg" : ""}${last.ht ? " · " + last.ht + " cm" : ""}</p>${a && a.wz != null ? `<p class="small muted">Weight around the ${fmtC(a.wz)}th and height around the ${fmtC(a.hz)}th centile for age. Your doctor will explain what this means.</p>` : ""}</div>` : ""}
+    ${ds.inRange ? `<div class="card"><div class="spread"><h3 style="margin:0;">Development</h3><button class="ghost sm" onclick="tab('grow'); ui.growPart='dev'; render(true)">Open</button></div>${ds.latest ? `<div class="fig" style="margin-top:8px;">${devProfileSVG(c, ds.latest)}</div>` : `<p class="small muted">Tell the doctor what ${first(c)} can do now; it takes two minutes.</p>`}</div>` : ""}
+    ${photoStrip(c)}
+    <div class="card"><h3>Clinic</h3>${state.settings.address ? `<p class="small" style="white-space:pre-line;">${esc(state.settings.address)}</p>` : ""}<div class="row">${state.settings.clinicPhone ? `<a class="btn sm" href="tel:${esc(state.settings.clinicPhone)}">Call</a>` : ""}<button class="ghost sm" onclick="tab('msg')">Message the doctor</button></div></div>`;
+}
+
+/* ---------- birthday photo (one close-up per birthday) ---------- */
+function birthdayCard(c) {
+  const w = birthdayPhotoWindow(c); if (!w) return "";
+  if ((state.photos[c.id] || {})[w.slot]) return "";
+  const sent = state.inbox.find(x => x.id === `photo_${c.id}_${w.n}`);
+  if (sent) return `<div class="card flat small">📷 ${ordinal(w.n)} birthday photo sent${sent.done ? "" : ", waiting for the doctor"}.</div>`;
+  return `<div class="card"><h3>🎂 Happy ${ordinal(w.n)} birthday, ${first(c)}!</h3>
+    <p class="small">Send <b>one</b> close-up photo of ${first(c)}'s face for the birthday record: good light, looking at the camera, no filters. You can send it until ${fmtDate(w.to)}.</p>
+    <label class="btn" style="width:100%; justify-content:center; cursor:pointer;">Choose photo<input type="file" accept="image/*" class="hidden" onchange="sendBirthdayPhoto(this)" /></label><div class="err" id="bpErr"></div></div>`;
+}
+function photoStrip(c) {
+  const p = state.photos[c.id] || {}, have = PHOTO_SLOTS.filter(s => safeImg(p[s]));
+  return have.length ? `<div class="card"><h3>Birthday photos</h3><div class="row" style="flex-wrap:nowrap; overflow-x:auto; gap:10px;">${have.map(s => `<div style="text-align:center; flex:none;"><img src="${safeImg(p[s])}" alt="${s}" style="width:84px; height:84px; object-fit:cover; border-radius:12px;" /><div class="small muted">${s === "Birth" ? "Birth" : s}</div></div>`).join("")}</div></div>` : "";
+}
+window.sendBirthdayPhoto = async input => {
+  const c = child(), w = birthdayPhotoWindow(c), f = input.files?.[0]; input.value = ""; if (!f || !w) return;
+  openDialog({ title: `${ordinal(w.n)} birthday photo`, body: `<p class="small">Only one photo can be sent for this birthday. Send this one?</p><div id="bpPrev" class="muted small">Preparing…</div>`, ok: "Send",
+    onOk: async () => {
+      const image = window._bpImg; if (!image) { dlgErr("Still preparing the photo."); return false; }
+      try { await FBX.setDoc(D("inbox", `photo_${c.id}_${w.n}`), { type: "photo", childId: c.id, uid: me().uid, phone: me().phoneNumber, at: nowISO(), done: false, data: { age: w.n, image } }); toast("Photo sent to the doctor. Thank you!"); }
+      catch (e) { dlgErr(e.code === "permission-denied" ? "A photo for this birthday has already been sent." : "Could not send: " + (e.code || e.message)); return false; }
+    } });
+  window._bpImg = "";
+  try { window._bpImg = await compressImage(f, 640, 0.75); $("bpPrev").innerHTML = `<img src="${window._bpImg}" alt="" style="max-width:100%; max-height:260px; border-radius:12px;" />`; }
+  catch (e) { $("bpPrev").textContent = "Could not read that photo. Try another."; }
+};
+
+/* ---------- vaccines ---------- */
+function pVax(c) {
+  const expected = new Set(scheduleFor(c).map(v => v.id)); let lastLabel = "";
+  const rows = displaySchedule(c).map(v => {
+    const rec = c.doses[v.id], chosen = expected.has(v.id) || rec;
+    const d = chosen ? doseInfo(c, v) : { key: "notreq", text: "Not in chosen plan", due: addDays(c.dob, v.at) };
+    const grp = v.label !== lastLabel ? `<h4 style="margin:14px 0 2px;">${esc(v.label)}</h4>` : ""; lastLabel = v.label;
+    return `${grp}<div class="vrow" ${chosen ? "" : 'style="opacity:.55"'}><span><span class="${v.uip ? "uip" : ""}">${esc(v.name)}</span> ${v.uip ? `<span class="badge b-gold">GOVT</span>` : `<span class="badge b-line">IAP</span>`}</span><span class="small st-${d.key}" style="text-align:right;">${rec?.date ? "✓ " + fmtDate(rec.date) : esc(d.text)}${!rec?.date && d.key !== "notreq" && d.key !== "missed" ? `<div class="muted">${fmtDate(d.due)}</div>` : ""}</span></div>`;
+  }).join("");
+  return `<div class="card"><h3>${first(c)}'s vaccines</h3>
+    <p class="small"><span class="badge b-gold">GOVT</span> = Government programme (UIP) vaccine, free at government centres. <span class="badge b-line">IAP</span> = extra vaccine advised by the Indian Academy of Pediatrics.</p>
+    <p class="small muted">Plan chosen with your doctor: <b>${c.schedule === "UIP" ? "Government vaccines only" : "Full IAP schedule"}</b></p>${rows}</div>
+    ${c.otherDoses.length ? `<div class="card"><h3>Other doses</h3>${c.otherDoses.map(o => `<div class="vrow"><span>${esc(o.name)}</span><span class="small">${fmtDate(o.date)}</span></div>`).join("")}</div>` : ""}`;
+}
+
+/* ---------- growth & development ---------- */
+function pGrow(c) {
+  const part = ui.growPart || "growth", ageM = ageDays(c.dob) / MO, ref = ageM <= 60 ? "WHO" : "IAP";
+  const mine = state.inbox.filter(x => x.childId === c.id && !x.done);
+  const head = `<div class="row" style="margin-bottom:10px;"><button class="chip ${part === "growth" ? "on" : ""}" onclick="ui.growPart='growth'; render(true)">Growth</button><button class="chip ${part === "dev" ? "on" : ""}" onclick="ui.growPart='dev'; render(true)">Development</button></div>`;
+  if (part === "dev") return head + pDev(c, mine);
+  return `${head}
+    ${sexN(c) && c.growth.length ? `<div class="card"><div class="row" style="margin-bottom:8px;">${[["wt", "Weight"], ["ht", ageM < 24 ? "Length" : "Height"], ["bmi", "BMI"], ...(ref === "WHO" ? [["hc", "Head"]] : [])].map(([k, l]) => `<button class="chip ${ui.chart === k ? "on" : ""}" onclick="ui.chart='${k}'; render(true)">${l}</button>`).join("")}</div>
+      <div class="fig">${growthSVG(c, ui.chart, ref)}</div><p class="small muted" style="margin-top:6px;">Curves are ${ref === "WHO" ? "WHO Child Growth Standards" : "IAP 2015 Indian growth charts"}. Dots are ${first(c)}'s measurements. Following any curve steadily is usually healthy; ask the doctor about sudden jumps or drops.</p></div>` : ""}
+    <div class="card"><h3>Add a measurement from home</h3>
+      <div class="grid2"><div class="fg"><label class="f" for="mDate">Date</label><input type="date" id="mDate" value="${todayISO()}" min="${esc(c.dob)}" max="${todayISO()}" /></div>
+      <div class="fg"><label class="f" for="mWt">Weight (kg)</label><input id="mWt" type="number" step="0.01" inputmode="decimal" /></div>
+      <div class="fg"><label class="f" for="mHt">${ageM < 24 ? "Length" : "Height"} (cm)</label><input id="mHt" type="number" step="0.1" inputmode="decimal" /></div>
+      ${ageM < 36 ? `<div class="fg"><label class="f" for="mHc">Head (cm, optional)</label><input id="mHc" type="number" step="0.1" inputmode="decimal" /></div>` : ""}</div>
+      <div class="err" id="mErr"></div><button style="width:100%;" onclick="sendGrowth()">Send to doctor</button>
+      <p class="small muted" style="margin-top:8px;">The doctor checks it before it goes on the chart. Weigh without shoes and heavy clothes.</p></div>
+    ${mine.filter(x => x.type === "growth").map(x => `<div class="card flat small">⏳ Waiting for the doctor: ${fmtDate(x.data.date)} · ${x.data.wt ?? "—"} kg · ${x.data.ht ?? "—"} cm</div>`).join("")}
+    <div class="card"><h3>Measurements</h3>${c.growth.length ? [...c.growth].sort((a, b) => b.date.localeCompare(a.date)).map(g => `<div class="vrow small"><span>${fmtDate(g.date)}${g.by === "parent" ? " (home)" : ""}</span><span>${g.wt ?? "—"} kg · ${g.ht ?? "—"} cm${g.hc ? " · HC " + g.hc : ""}</span></div>`).join("") : `<p class="muted">No measurements yet.</p>`}</div>`;
+}
+window.sendGrowth = async () => {
+  const c = child(), n = id => { const v = $(id)?.value; return v === "" || v == null ? null : Number(v); };
+  const date = $("mDate").value, wt = n("mWt"), ht = n("mHt"), hc = n("mHc"), err = m => $("mErr").textContent = m;
+  if (!isISO(date) || date < c.dob || date > todayISO()) return err("Pick a date between birth and today.");
+  if (wt == null && ht == null && hc == null) return err("Enter weight or height.");
+  if (wt != null && !(wt >= 0.4 && wt <= 200)) return err("Weight should be in kg, e.g. 9.5");
+  if (ht != null && !(ht >= 25 && ht <= 230)) return err("Height should be in cm, e.g. 76.5");
+  if (hc != null && !(hc >= 20 && hc <= 70)) return err("Head size should be in cm, e.g. 45");
+  try { await FBX.addDoc(C("inbox"), { type: "growth", childId: c.id, uid: me().uid, phone: me().phoneNumber, at: nowISO(), done: false, data: { date, wt, ht, hc } }); toast("Sent to the doctor. Thank you!"); render(true); }
+  catch (e) { err("Could not send: " + (e.code || e.message)); }
+};
+function pDev(c, mine) {
+  const ds = devStatus(c), age = Math.max(0, ds.age);
+  if (!ds.inRange && !ds.latest) return `<div class="card"><p>The milestone checklist covers birth to 6 years. Talk to the doctor about school progress at the next visit.</p></div>`;
+  // Up to 14 questions: skills typical for this age that aren't recorded yet, most recent first.
+  const todo = ds.inRange ? MS.filter(m => !c.ms[m.id]?.date && m.med <= age + 3 && m.med >= age - 12).sort((x, y) => y.med - x.med).slice(0, 14).sort((x, y) => x.d.localeCompare(y.d) || x.med - y.med) : [];
+  const waiting = mine.filter(x => x.type === "milestones");
+  return `${ds.latest ? `<div class="card"><h3>${first(c)}'s development</h3><p class="small muted">Each bar shows the age level ${first(c)} has reached in that area. The dashed line is ${first(c)}'s age. Children grow at their own pace; the doctor reads this with you.</p><div class="fig">${devProfileSVG(c, ds.latest)}</div>${ds.checks.length > 1 ? `<div class="fig" style="margin-top:8px;">${devProgressSVG(c)}</div>` : ""}</div>` : ""}
+    ${waiting.length ? `<div class="card flat small">⏳ Your last answers (${fmtStamp(waiting[0].at)}) are waiting for the doctor.</div>` : ""}
+    ${todo.length ? `<div class="card" id="pDev"><h3>What can ${first(c)} do now?</h3><p class="muted small">Tap Yes or Not yet. There are no wrong answers.</p>
+      ${todo.map(m => `<div class="ms-item"><span class="dom" style="background:${DOM[m.d].color}; color:#fff;" title="${DOM[m.d].name}">${m.med}m</span><span>${esc(m.t)}<div class="small muted">${DOM[m.d].name}</div></span><span class="yn" data-id="${m.id}"><button type="button" onclick="ynSet(this,1)">Yes</button><button type="button" onclick="ynSet(this,0)">Not yet</button></span></div>`).join("")}
+      <label class="check" style="margin-top:10px;"><input type="checkbox" id="pdReg"/> <span>${first(c)} has stopped doing something they used to do</span></label>
+      <div class="fg" style="margin-top:8px;"><label class="f" for="pdNote">Anything else you'd like the doctor to know? (optional)</label><textarea id="pdNote" maxlength="500" style="min-height:60px;"></textarea></div>
+      <div class="err" id="pErr"></div><button style="width:100%; margin-top:6px;" onclick="sendDev()">Send to doctor</button></div>` : ds.inRange ? `<div class="card"><p>Nothing to answer right now. Check again next month.</p></div>` : ""}`;
+}
+window.ynSet = (btn, v) => { const w = btn.parentElement; w.querySelectorAll("button").forEach(b => b.className = ""); btn.className = v ? "on-y" : "on-n"; };
+window.sendDev = async () => {
+  const c = child(), answers = {};
+  document.querySelectorAll("#pDev .yn[data-id]").forEach(w => { const v = w.querySelector(".on-y") ? 1 : w.querySelector(".on-n") ? 0 : null; if (v !== null) answers[w.dataset.id] = v; });
+  if (!Object.keys(answers).length) return $("pErr").textContent = "Please answer at least one question.";
+  try { await FBX.addDoc(C("inbox"), { type: "milestones", childId: c.id, uid: me().uid, phone: me().phoneNumber, at: nowISO(), done: false, data: { date: todayISO(), answers, regression: $("pdReg").checked, note: $("pdNote").value.trim() } }); toast("Thank you! Sent to the doctor."); render(true); }
+  catch (e) { $("pErr").textContent = "Could not send: " + (e.code || e.message); }
+};
+
+/* ---------- booking ---------- */
+const claimCount = (date, slot) => state.claims.filter(x => x.date === date && x.slot === slot).length;
+function slotPast(date, slot) { if (date > todayISO()) return false; const [h, m] = slot.split(":").map(Number), n = new Date(); return h * 60 + m <= n.getHours() * 60 + n.getMinutes() + 15; }
+function pBook(c) {
+  const open = state.sessions.filter(s => s.open && (s.slots || []).some(t => !slotPast(s.id, t)));
+  const mine = state.bookings.filter(b => b.date >= todayISO() && b.status === "booked").sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
+  if (!ui.day || !open.find(s => s.id === ui.day)) ui.day = open[0]?.id || null;
+  const s = open.find(x => x.id === ui.day), due = nextDoses(c, 4).filter(x => x.d.key !== "upcoming" || x.d.due <= addDays(todayISO(), 45));
+  const already = s && state.bookings.find(b => b.childId === c.id && b.date === s.id && b.status === "booked");
+  return `
+    ${mine.length ? `<div class="card"><h3>Your appointments</h3>${mine.map(b => `<div class="vrow"><span><b>${fmtDate(b.date)}</b>, ${fmtTime(b.slot)}<div class="small muted">${esc(b.childName)}${b.vaccines?.length ? " · " + esc(b.vaccines.join(", ")) : ""}</div></span><button class="ghost sm" onclick="cancelMine('${b.id}')">Cancel</button></div>`).join("")}</div>` : ""}
+    <div class="card"><h3>Book a vaccination visit for ${first(c)}</h3>
+      ${due.length ? `<p class="small">Due soon: ${due.map(x => `<span class="${x.v.uip ? "uip" : ""}">${esc(x.v.name)}</span>`).join(", ")}</p>` : `<p class="small muted">No vaccine is due in the next 6 weeks, but you can still book a visit.</p>`}
+      ${open.length ? `<label class="f">Choose a day</label><div class="days">${open.map(x => { const left = x.slots.reduce((n, t) => n + Math.max(0, x.capacity - claimCount(x.id, t)), 0); const d = parseISO(x.id); return `<button class="${x.id === ui.day ? "sel" : "ghost"}" onclick="ui.day='${x.id}'; render(true)"><span class="small">${WEEKDAYS[d.getDay()]}</span><b>${d.getDate()} ${d.toLocaleString("en-IN", { month: "short" })}</b><span class="small">${left ? left + " left" : "full"}</span></button>`; }).join("")}</div>
+        ${s ? `<p class="small muted" style="margin-top:10px;">${fmtTime(s.start)}–${fmtTime(s.end)}${s.note ? " · " + esc(s.note) : ""}</p>
+        ${already ? `<p class="st-given">Already booked for this day at ${fmtTime(already.slot)}.</p>` : `<label class="f">Choose a time</label><div class="slots">${s.slots.map(t => { const full = claimCount(s.id, t) >= s.capacity || slotPast(s.id, t); return `<button class="${full ? "ghost full" : "ghost"}" ${full ? "disabled" : ""} onclick="bookSlot('${s.id}','${t}')">${fmtTime(t)}</button>`; }).join("")}</div>`}` : ""}`
+      : `<p class="muted">The clinic hasn't opened any immunisation days for booking yet.${state.settings.clinicPhone ? ` Please call <a href="tel:${esc(state.settings.clinicPhone)}">${esc(state.settings.clinicPhone)}</a>.` : ""}</p>`}
+    </div>`;
+}
+window.bookSlot = (date, slot) => {
+  const c = child(), s = state.sessions.find(x => x.id === date), due = nextDoses(c, 4).filter(x => x.d.key !== "upcoming" || x.d.due <= addDays(todayISO(), 45));
+  openDialog({ title: "Confirm appointment", body: `<p><b>${esc(c.name)}</b><br>${fmtDate(date)} (${WEEKDAYS[parseISO(date).getDay()]}) at <b>${fmtTime(slot)}</b></p>${due.length ? `<p class="small">For: ${due.map(x => esc(x.v.name)).join(", ")}</p>` : ""}<p class="small muted">Please bring the vaccination card. Cancel in the app if you can't come.</p>`, ok: "Book",
+    onOk: async () => {
+      const u = me(), used = new Set(state.claims.filter(x => x.date === date && x.slot === slot).map(x => x.n));
+      for (let n = 1; n <= s.capacity; n++) {
+        if (used.has(n)) continue;
+        const id = `${date}_${slot.replace(":", "")}_${n}`, b = FBX.writeBatch(db);
+        b.set(D("bookings", id), { date, slot, n, childId: c.id, childName: c.name, uid: u.uid, phone: u.phoneNumber, status: "booked", at: nowISO(), vaccines: due.map(x => x.v.name) });
+        b.set(D("claims", id), { date, slot, n });
+        try { await b.commit(); toast("Booked! See you then."); ui.tab = "home"; setTimeout(render, 50); return; } catch (e) { if (e.code !== "permission-denied") { dlgErr("Could not book: " + (e.code || e.message)); return false; } }
+      }
+      dlgErr("Sorry, that time just filled up. Please pick another."); return false;
+    } });
+};
+window.cancelMine = id => {
+  const b = state.bookings.find(x => x.id === id);
+  openDialog({ title: "Cancel appointment?", body: `<p>${fmtDate(b.date)}, ${fmtTime(b.slot)} for ${esc(b.childName)}.</p>`, ok: "Cancel appointment", cancel: "Keep", danger: true,
+    onOk: async () => { const bt = FBX.writeBatch(db); bt.delete(D("claims", id)); bt.delete(D("bookings", id)); try { await bt.commit(); toast("Appointment cancelled"); } catch (e) { dlgErr("Could not cancel: " + (e.code || e.message)); return false; } } });
+};
+
+/* ---------- messages ---------- */
+function pMsg(c) {
+  const list = state.msgs[c.id] || [];
+  return `<div class="card"><h3>Messages with ${esc(state.settings.doctorName || "the clinic")}</h3>
+    <div class="chat">${list.length ? list.map(m => `<div class="bubble ${m.from === "parent" ? "me" : "them"}"><div style="white-space:pre-wrap;">${esc(m.text)}</div><div class="small muted">${esc(fmtStamp(m.at))}</div></div>`).join("") : `<p class="muted">No messages yet. Notices from the doctor appear here.</p>`}<div id="chatEnd"></div></div></div>
+    <div class="card"><textarea id="pmText" maxlength="2000" placeholder="Write to the doctor (not for emergencies)"></textarea><div class="err" id="pmErr"></div><button style="width:100%; margin-top:8px;" onclick="sendMsg()">Send</button>
+    <p class="small muted" style="margin-top:8px;">For an emergency, ${state.settings.clinicPhone ? `call <a href="tel:${esc(state.settings.clinicPhone)}">${esc(state.settings.clinicPhone)}</a> or ` : ""}go to the nearest hospital. The doctor replies during clinic hours.</p></div>`;
+}
+function markRead(c) {
+  (state.msgs[c.id] || []).filter(m => m.from === "doctor" && !m.readByParent).forEach(m => { m.readByParent = true; FBX.updateDoc(D("children", c.id, "messages", m.id), { readByParent: true }).catch(() => {}); });
+  renderNav();
+}
+window.sendMsg = async () => {
+  const c = child(), t = $("pmText").value.trim(); if (!t) return;
+  const u = me(), at = nowISO(), b = FBX.writeBatch(db);
+  b.set(FBX.doc(C("children", c.id, "messages")), { from: "parent", uid: u.uid, text: t, at });
+  b.set(FBX.doc(C("inbox")), { type: "message", childId: c.id, uid: u.uid, phone: u.phoneNumber, at, done: false, data: { text: t } });
+  $("pmText").value = "";
+  try { await b.commit(); render(true); } catch (e) { $("pmErr").textContent = "Could not send: " + (e.code || e.message); $("pmText").value = t; }
+};
+
+/* ---------- menu ---------- */
+window.menu = () => openDialog({ title: "Settings", body: `<p class="small">Signed in as <b>${esc(me()?.phoneNumber || "")}</b></p>
+  <div class="row"><button class="ghost sm" id="mnNotify">${"Notification" in window && Notification.permission === "granted" ? "Alerts are on ✓" : "Turn on message alerts"}</button><button class="ghost sm" id="mnOut">Sign out</button></div>
+  <p class="small muted" style="margin-top:10px;">Install: in Chrome tap ⋮ → "Add to Home screen"; on iPhone tap Share → "Add to Home Screen".</p>`, ok: "Close", cancel: "", onOk: () => true });
+document.addEventListener("click", async e => {
+  if (e.target.id === "mnOut") { closeDialog(); await FBX.signOut(auth); }
+  if (e.target.id === "mnNotify" && "Notification" in window) { const p = await Notification.requestPermission(); toast(p === "granted" ? "Alerts are on" : "Alerts not allowed", p !== "granted"); closeDialog(); }
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+window.render = render;
+Object.defineProperty(window, "ui", { get: () => ui });
+boot();
+}
+</script>
+</body>
+</html>

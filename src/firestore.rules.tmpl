@@ -1,0 +1,93 @@
+rules_version = '2';
+// Pediatric Progress Card — access rules for one clinic.
+// Administrator: signs in with Google using the email below.
+// Parents: sign in with mobile OTP and see only children whose record lists that mobile number.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == '__ADMIN_EMAIL__';
+    }
+    function myPhone() { return request.auth.token.get('phone_number', ''); }
+    function isParentOfData(d) { return signedIn() && myPhone() != '' && myPhone() in d.parentPhones; }
+    function childData(cid) { return get(/databases/$(database)/documents/children/$(cid)).data; }
+    function isParentOf(cid) { return isParentOfData(childData(cid)); }
+    function sess(d) { return get(/databases/$(database)/documents/sessions/$(d)).data; }
+
+    match /clinic/{doc} {
+      allow read: if doc == 'public' || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /children/{cid} {
+      allow read: if isAdmin() || isParentOfData(resource.data);
+      allow write: if isAdmin();
+      match /media/{mid} {
+        allow read: if isAdmin() || isParentOf(cid);
+        allow write: if isAdmin();
+      }
+      match /messages/{mid} {
+        allow read: if isAdmin() || isParentOf(cid);
+        allow create: if (isAdmin() && request.resource.data.from == 'doctor')
+          || (isParentOf(cid) && request.resource.data.from == 'parent'
+              && request.resource.data.uid == request.auth.uid
+              && request.resource.data.text is string && request.resource.data.text.size() <= 2000);
+        allow update: if isAdmin() || (isParentOf(cid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readByParent']));
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Everything parents send (messages, milestones, measurements) also lands here for the doctor to review.
+    match /inbox/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.done == false
+        && request.resource.data.type in ['message', 'milestones', 'growth', 'photo']
+        && isParentOf(request.resource.data.childId)
+        // Birthday photo: one per child per birthday (fixed id, and parents cannot overwrite), size-limited.
+        && (request.resource.data.type != 'photo' || (
+              id == 'photo_' + request.resource.data.childId + '_' + string(request.resource.data.data.age)
+              && request.resource.data.data.age is int && request.resource.data.data.age >= 1 && request.resource.data.data.age <= 18
+              && request.resource.data.data.image is string && request.resource.data.data.image.size() < 350000));
+      allow update, delete: if isAdmin();
+    }
+
+    // Immunisation days. Document id = YYYY-MM-DD.
+    match /sessions/{date} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // A claim holds one place in a slot (no personal data). Id = YYYY-MM-DD_HHMM_n, n = 1..capacity.
+    // Unique ids enforce the slot capacity.
+    match /claims/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (
+        signedIn()
+        && sess(request.resource.data.date).open == true
+        && request.resource.data.slot in sess(request.resource.data.date).slots
+        && request.resource.data.n is int && request.resource.data.n >= 1
+        && request.resource.data.n <= sess(request.resource.data.date).capacity
+        && id == request.resource.data.date + '_' + request.resource.data.slot.replace(':', '') + '_' + string(request.resource.data.n)
+        && request.resource.data.keys().hasOnly(['date', 'slot', 'n'])
+        && getAfter(/databases/$(database)/documents/bookings/$(id)).data.uid == request.auth.uid
+      );
+      allow delete: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/bookings/$(id)).data.uid == request.auth.uid);
+    }
+
+    // The booking itself (private). Same id as its claim.
+    match /bookings/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'booked'
+        && isParentOf(request.resource.data.childId)
+        && existsAfter(/databases/$(database)/documents/claims/$(id))
+      );
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+  }
+}
